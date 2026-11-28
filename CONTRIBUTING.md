@@ -36,10 +36,14 @@ without asking the team.
 ## 4. Check your work
 
 ```bash
-cd frontend && npm run lint && npm run build     # no errors, no warnings
-cd backend  && npm run db:test                   # database reachable
+cd frontend && npm run lint && npm test && npm run build   # no errors, no warnings, tests pass
+cd backend  && npm test && npm run db:test                 # API unit tests, database reachable
 node tools/privacy-check.mjs                     # no real people's data or secrets
 ```
+
+Changed the API or the database? Also run the integration tests on your **test** database
+(`DB_NAME=power_utility_test npm run test:integration`, see docs/06_testing_report.md).
+A new feature gets a test too: a unit test for a new rule, an integration test for a new endpoint.
 
 Open the changed pages in the browser as **admin and as customer**.
 

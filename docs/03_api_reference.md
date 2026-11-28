@@ -27,8 +27,8 @@ Base URL: `http://localhost:5000/api`
 
 | Method | URL | Who | Body / query | Answer |
 | --- | --- | --- | --- | --- |
-| POST | `/auth/login` | everyone | `{ "login": "PUMSadmin", "password": "<staff password>", "role": "admin" }` (email or username; `role` = `admin` or `customer`, optional) | **Admin:** `{ token, user }`. **Customer:** `{ needs_code: true, email: "s*****8@gmail.com", expires_at, email_sent }` and a 4-digit code is emailed (like GitHub). **403 `EMAIL_NOT_CONFIRMED`** for a customer who has not confirmed the sign up email yet |
-| POST | `/auth/verify-login` | customers | `{ "login": "email or username", "code": "1234" }` | `{ token, user }` (step 2 of a customer login) |
+| POST | `/auth/login` | everyone | `{ "login": "PUMSadmin", "password": "<staff password>", "role": "admin" }` (email or username; `role` = `admin` or `customer`, optional) | `{ token, user }` (no code needed). **Login lock (29 Nov 2026):** after **3 wrong passwords within 2 minutes** the 401 message says the next login needs a code, and a customer who then types the right password gets `{ needs_code: true, locked: true, email: "s*****8@gmail.com", expires_at, email_sent }` and a 4-digit code is emailed (like GitHub) - until that code is typed there is no other way in. **403 `EMAIL_NOT_CONFIRMED`** for a customer who has not confirmed the sign up email yet |
+| POST | `/auth/verify-login` | customers | `{ "login": "email or username", "code": "1234" }` | `{ token, user }` (step 2 of a locked customer login; the lock is over). A password reset also ends the lock |
 | GET | `/auth/countries` | everyone | | every country: `{ code: "BD", name, dial: "880", min, max, example }` (Bangladesh first) for the phone number box |
 | POST | `/auth/signup` | everyone (creates **customers only**) | `{ "full_name", "email", "phone_country": "BD", "phone": "1712345678", "house"?, "area", "city", "customer_type": "Residential", "username", "password" }` (rules below) | `{ needs_confirmation: true, email, email_sent }` - a 4-digit code is emailed, no login yet. The address is saved as "house, area, city" |
 | POST | `/auth/confirm-email` | everyone | `{ "login": "email or username", "code": "1234" }` | `{ token, user }` (email confirmed, logged in) |
@@ -73,6 +73,7 @@ Base URL: `http://localhost:5000/api`
 | DELETE | `/customers/:id` | | **409 `HAS_BILLS`** if the customer has bills → set status Inactive instead |
 | PUT | `/customers/:id/photo` | `{ "photo": "data:image/jpeg;base64,..." }` | profile picture (27 Nov 2026): JPG, PNG or WebP, 300 KB at most, the first bytes are checked; answer `{ photo }`. `GET /customers/:id` has `photo` (a data URL, or `null`) |
 | DELETE | `/customers/:id/photo` | | removes the picture (`{ photo: null }`) |
+| GET | `/customers/:id/photo` | | `{ photo }` (data URL or `null`). The list (`GET /customers`) has `photo_updated_at` (`null` = no picture), so the customer list loads only the pictures that exist (29 Nov 2026) |
 | DELETE | `/customers/:id/permanent` | `{ "confirm": "CUST-207" }` (the customer number) | **Delete permanently** (25 Nov 2026): removes the customer with the login, meters, readings, bills, payments, late fees, requests, inbox messages and their activity-log history; keeps only the number in `deleted_customers`, and the customer also leaves `database/04_sample_data.sql`. **400** if the number does not match |
 | GET | `/customers/sql-file` | | website sign-ups vs. `database/04_sample_data.sql`: `customers_in_database`, `customers_in_file`, `waiting`, `last_saved`, `computer`, `found` (file on this server), `auto_save`. On Render the numbers come from the last laptop copy (`sql_file_saves`) |
 | POST | `/customers/sql-file` | | **Save now** (laptop only): copies every customer after CUST-200 (with login and meters) into `04_sample_data.sql`; **409** on a server without the file (Render) |
@@ -176,10 +177,8 @@ Every query uses the customer id inside the login token, so a customer only ever
 
 | Method | URL | Who | Body / query | Answer |
 | --- | --- | --- | --- | --- |
-| POST | `/support` | everyone (5 an hour per visitor) | `{ "name", "email", "category": "Billing" / "Meter or reading" / "Power outage" / "Account or login" / "Website problem" / "Other", "subject", "message" (20+ chars), "attachment"?: { "name", "type": "image/png" / "image/jpeg" / "application/pdf", "data": "<base64>" } }` (file up to 2 MB, checked by its first bytes) | `201 { id, email, email_sent }`: saved as **Unverified**, a 4-digit code is emailed |
-| POST | `/support/:id/verify` | everyone | `{ "code": "1234" }` | `{ ticket_number: "SUP-2026-001" }`: the ticket is **Open**, it is emailed (with the file) to `SUPPORT_EMAIL` (pums.admins@gmail.com) and a copy goes to the sender |
-| POST | `/support/:id/resend` | everyone | | a new code (429 within a minute) |
-| GET | `/support` | admin | `?status=Open` / `In Progress` / `Solved` `&search=` | tickets (never the Unverified ones), the unsolved first |
+| POST | `/support` | everyone (5 an hour per visitor) | `{ "name", "email", "category": "Billing" / "Meter or reading" / "Power outage" / "Account or login" / "Website problem" / "Other", "subject", "message" (20+ chars), "attachment"?: { "name", "type": "image/png" / "image/jpeg" / "application/pdf", "data": "<base64>" } }` (file up to 2 MB, checked by its first bytes) | `201 { ticket_number: "SUP-2026-001", email }`: saved as **Open** at once (no email code since 29 Nov 2026), emailed (with the file) to `SUPPORT_EMAIL` (pums.admins@gmail.com) and a copy goes to the sender |
+| GET | `/support` | admin | `?status=Open` / `In Progress` / `Solved` `&search=` | tickets (never the old Unverified ones from the time a code was needed), the unsolved first |
 | GET | `/support/:id` | admin | | one ticket (`attachment_name`, `attachment_size`) |
 | GET | `/support/:id/attachment` | admin | | the attached file itself |
 | PUT | `/support/:id` | admin | `{ "category"?, "subject"?, "message"?, "status"?, "admin_reply"? }` | edit / approve (`In Progress`) / solve. Changing to **Solved** needs `admin_reply`, which is emailed to the sender at once (`email_sent` in the answer) |

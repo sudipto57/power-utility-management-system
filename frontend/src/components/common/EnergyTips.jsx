@@ -23,6 +23,8 @@ export default function EnergyTips() {
   }, [paused]);
 
   const tip = TIPS[index];
+  const showPrevious = () => setIndex((i) => (i - 1 + TIPS.length) % TIPS.length);
+  const showNext = () => setIndex((i) => (i + 1) % TIPS.length);
 
   return (
     <div onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
@@ -37,8 +39,9 @@ export default function EnergyTips() {
         </div>
       </div>
 
-      {/* Dots: show which tip is open and jump to another one */}
-      <div className="mt-4 flex items-center justify-between">
+      {/* Dots: show which tip is open and jump to another one.
+          On a phone the buttons sit on the left, so the round "back to top" button never covers them. */}
+      <div className="mt-4 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex gap-1.5">
           {TIPS.map((t, i) => (
             <button
@@ -50,13 +53,22 @@ export default function EnergyTips() {
             />
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => setIndex((i) => (i + 1) % TIPS.length)}
-          className="flex items-center gap-1 text-xs font-extrabold text-emerald-600 hover:underline"
-        >
-          Next tip <Icon name="arrowRight" className="h-3.5 w-3.5" />
-        </button>
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={showPrevious}
+            className="flex items-center gap-1 text-xs font-extrabold text-emerald-600 hover:underline"
+          >
+            <Icon name="arrowLeft" className="h-3.5 w-3.5" /> Back tip
+          </button>
+          <button
+            type="button"
+            onClick={showNext}
+            className="flex items-center gap-1 text-xs font-extrabold text-emerald-600 hover:underline"
+          >
+            Next tip <Icon name="arrowRight" className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
     </div>
   );

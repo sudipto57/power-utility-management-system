@@ -465,8 +465,17 @@ p {
 
 /* Printing a bill: only the invoice is printed */
 @media print {
+  /* Bills, receipts and statements are printed on A4 paper (not the US "Letter" size) */
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
   body {
     background: white;
+  }
+  /* A bill or receipt stays on one page */
+  .print-area {
+    break-inside: avoid;
   }
   .print-area {
     box-shadow: none !important;

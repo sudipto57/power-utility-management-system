@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom';
 import Icon from './Icon';
 
-/** Title row at the top of every page. `back` = link for the small back arrow. */
-export default function PageHeader({ title, subtitle, actions, back }) {
+/**
+ * Title row at the top of every page. `back` = link for the small back arrow.
+ * noPrint = leave the title off the paper (a printed bill already shows its number and customer).
+ */
+export default function PageHeader({ title, subtitle, actions, back, noPrint = false }) {
   return (
-    <div className="mb-7 flex animate-fade-up flex-wrap items-end justify-between gap-4">
+    <div className={`mb-7 flex animate-fade-up flex-wrap items-end justify-between gap-4 ${noPrint ? 'print:hidden' : ''}`}>
       <div className="min-w-0">
         {back && (
           <Link

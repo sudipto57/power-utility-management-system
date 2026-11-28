@@ -114,9 +114,29 @@ function attentionRows(s) {
 }
 
 export default function Dashboard() {
+  const toast = useToast();
   const stats = useFetch(getDashboardStats);
   const activity = useFetch(getRecentActivity);
   const s = stats.data;
+  const [refreshing, setRefreshing] = useState(false);
+  const [requestsKey, setRequestsKey] = useState(0); // +1 = the change requests list loads again
+
+  // "Refresh": load everything again while the old numbers stay on screen,
+  // then swap them in one go. The button spins until it is done.
+  const refresh = async () => {
+    setRefreshing(true);
+    try {
+      const [newStats, newActivity] = await Promise.all([getDashboardStats(), getRecentActivity()]);
+      stats.setData(newStats);
+      activity.setData(newActivity);
+      setRequestsKey((key) => key + 1);
+      toast.success('Dashboard updated');
+    } catch (err) {
+      toast.error(err.message); // the old numbers stay, so the page never goes blank
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const monthly = useMemo(() => {
     if (!s) return null;
@@ -139,7 +159,7 @@ export default function Dashboard() {
   }, [s]);
 
   if (stats.loading && !s) return <PageSkeleton />;
-  if (stats.error) return <ErrorState message={stats.error} onRetry={stats.reload} />;
+  if (stats.error && !s) return <ErrorState message={stats.error} onRetry={stats.reload} />;
 
   return (
     <div className="space-y-6">
@@ -153,14 +173,7 @@ export default function Dashboard() {
             <Button variant="secondary" icon="receipt" to="/admin/bills/generate">
               Generate bill
             </Button>
-            <Button
-              variant="glass"
-              icon="refresh"
-              onClick={() => {
-                stats.reload();
-                activity.reload();
-              }}
-            >
+            <Button variant="glass" icon="refresh" loading={refreshing} onClick={refresh}>
               Refresh
             </Button>
           </>
@@ -343,7 +356,7 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      <ChangeRequestsSection onChanged={stats.reload} />
+      <ChangeRequestsSection onChanged={stats.reload} refreshKey={requestsKey} />
     </div>
   );
 }
@@ -352,9 +365,9 @@ export default function Dashboard() {
  * Customers' requests to change their email, phone, customer type or connection type.
  * The customer sees the same requests (and the answer) on their My Profile page.
  */
-function ChangeRequestsSection({ onChanged }) {
+function ChangeRequestsSection({ onChanged, refreshKey }) {
   const toast = useToast();
-  const list = useFetch(() => getChangeRequests({ status: 'Pending' }));
+  const list = useFetch(() => getChangeRequests({ status: 'Pending' }), [refreshKey]);
   const { hash } = useLocation();
 
   // Opened from the bell ("/admin#change-requests"): scroll down to this section

@@ -2,7 +2,7 @@
 // They need a separate test database (DB_NAME ending in _test), see helpers.js.
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { ADMIN, CUSTOMER, skipReason, startApi, stopApi, api, sql, adminToken, customerToken } from './helpers.js';
+import { ADMIN, CUSTOMER, skipReason, startApi, stopApi, api, sql, adminToken, customerToken, lastPrintedCode } from './helpers.js';
 
 describe('API', { skip: skipReason }, () => {
   let admin;
@@ -42,22 +42,65 @@ describe('API', { skip: skipReason }, () => {
       assert.match(body.message, /Customer tab/);
     });
 
-    it('asks customers for a 4-digit code instead of logging them in at once', async () => {
+    it('logs customers in straight away with the right password', async () => {
       const { status, body } = await api('POST', '/auth/login', { body: { ...CUSTOMER, role: 'customer' } });
       assert.equal(status, 200);
-      assert.equal(body.data.needs_code, true);
-      assert.equal(body.data.token, undefined);
+      assert.ok(body.data.token);
+      assert.equal(body.data.needs_code, undefined);
     });
 
-    it('refuses a wrong login code', async () => {
-      const { status } = await api('POST', '/auth/verify-login', { body: { login: CUSTOMER.login, code: '0000' } });
-      assert.equal(status, 400);
+    it('locks a customer login after 3 wrong passwords until the code from the email is typed', async () => {
+      const wrong = { login: CUSTOMER.login, password: 'Wrong#Pass99', role: 'customer' };
+      await api('POST', '/auth/login', { body: wrong });
+      await api('POST', '/auth/login', { body: wrong });
+      const third = await api('POST', '/auth/login', { body: wrong });
+      assert.equal(third.status, 401);
+      assert.match(third.body.message, /4-digit code/);
+
+      // The right password alone is not enough any more
+      const locked = await api('POST', '/auth/login', { body: { ...CUSTOMER, role: 'customer' } });
+      assert.equal(locked.status, 200);
+      assert.equal(locked.body.data.needs_code, true);
+      assert.equal(locked.body.data.token, undefined);
+      const again = await api('POST', '/auth/login', { body: { ...CUSTOMER, role: 'customer' } });
+      assert.equal(again.body.data.needs_code, true);
+
+      const wrongCode = lastPrintedCode() === '0000' ? '1111' : '0000';
+      const badCode = await api('POST', '/auth/verify-login', { body: { login: CUSTOMER.login, code: wrongCode } });
+      assert.equal(badCode.status, 400);
+
+      const verified = await api('POST', '/auth/verify-login', { body: { login: CUSTOMER.login, code: lastPrintedCode() } });
+      assert.equal(verified.status, 200);
+      assert.ok(verified.body.data.token);
+
+      // Unlocked: the next login needs no code
+      const after = await api('POST', '/auth/login', { body: { ...CUSTOMER, role: 'customer' } });
+      assert.ok(after.body.data.token);
     });
 
     it('returns who is logged in', async () => {
       const { status, body } = await api('GET', '/auth/me', { token: admin });
       assert.equal(status, 200);
       assert.equal(body.data.role, 'admin');
+    });
+  });
+
+  describe('support form', () => {
+    it('saves a problem as Open with a number, without an email code', async () => {
+      const { status, body } = await api('POST', '/support', {
+        body: {
+          name: 'Test Sender',
+          email: 'test.sender@example.com',
+          category: 'Billing',
+          subject: 'Test problem',
+          message: 'This is a test problem from the integration tests.',
+        },
+      });
+      assert.equal(status, 201);
+      assert.match(body.data.ticket_number, /^SUP-/);
+      const { rows } = await sql('SELECT status FROM support_tickets WHERE ticket_number = $1', [body.data.ticket_number]);
+      assert.equal(rows[0].status, 'Open');
+      await sql('DELETE FROM support_tickets WHERE ticket_number = $1', [body.data.ticket_number]);
     });
   });
 

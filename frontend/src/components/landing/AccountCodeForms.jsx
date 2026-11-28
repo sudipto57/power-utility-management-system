@@ -88,8 +88,8 @@ function loginCodeMessage(result) {
 }
 
 /**
- * Every customer login (like GitHub): the password was right, now type the 4-digit code
- * from the email. loginResult = what the backend answered: { email, expires_at, email_sent }.
+ * A locked customer login (3 wrong passwords in 2 minutes, like GitHub): the password was right,
+ * now type the 4-digit code from the email. There is no other way in. loginResult = what the backend answered: { email, expires_at, email_sent }.
  */
 export function LoginCodeForm({ loginName, password, role, loginResult, gradient, onDone }) {
   const { verifyLogin } = useAuth();

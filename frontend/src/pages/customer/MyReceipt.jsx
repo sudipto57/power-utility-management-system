@@ -30,6 +30,7 @@ export default function MyReceipt() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader
+        noPrint
         back="/my/payments"
         title={`Receipt ${p.payment_number}`}
         subtitle={confirmed ? 'Keep this as proof of payment.' : 'A receipt is ready after the office confirms the payment.'}

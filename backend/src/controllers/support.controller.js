@@ -1,22 +1,19 @@
 // Support: anybody describes a problem on the first page (with one picture or PDF if they want).
-//   1. POST /api/support             -> saved as "Unverified", a 4-digit code is emailed to the sender
-//   2. POST /api/support/:id/verify  -> right code: the ticket is "Open", it is emailed to the office
-//                                       (SUPPORT_EMAIL, pums.admins@gmail.com) and shows in the admin bell
-//   3. Admins edit it, approve it ("In Progress") and solve it on the admin "Support" page.
+//   1. POST /api/support  -> the ticket is saved as "Open" with a number (SUP-...), emailed to the office
+//                            (SUPPORT_EMAIL, pums.admins@gmail.com) with the file, a receipt goes to the
+//                            sender, and it shows in the admin bell. No email code is needed.
+//   2. Admins edit it, approve it ("In Progress") and solve it on the admin "Support" page.
 //      When it becomes "Solved", the admin's reply is emailed to the sender automatically.
-// Table: support_tickets (database/13_support_and_deletions.sql)
-import crypto from 'node:crypto';
+// Table: support_tickets (database/13_support_and_deletions.sql). Its code_... columns and the
+// "Unverified" status are left from the old code step and are no longer used.
 import { query } from '../config/db.js';
 import env from '../config/env.js';
 import ApiError from '../utils/ApiError.js';
 import { generateNumber } from '../utils/generateNumber.js';
 import { SUPPORT_CATEGORIES, SUPPORT_STATUSES } from '../utils/constants.js';
-import { sendEmail, supportCodeEmail, supportNewEmail, supportReceivedEmail, supportSolvedEmail } from '../utils/email.js';
+import { sendEmail, supportNewEmail, supportReceivedEmail, supportSolvedEmail } from '../utils/email.js';
 import { clean, optionalOneOf, optionalText, requireEmail, requireOneOf, requireText, requireUuid } from '../utils/validate.js';
 
-const CODE_MINUTES = 15;
-const MAX_TRIES = 5;
-const RESEND_SECONDS = 60;
 const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB
 
 // Allowed files, checked by their first bytes too (a renamed .exe is not a picture)
@@ -34,8 +31,6 @@ const TICKET_SELECT = `
   FROM support_tickets t
   LEFT JOIN users u ON u.id = t.solved_by`;
 
-const hashCode = (ticketId, code) => crypto.createHash('sha256').update(`support:${ticketId}:${code}`).digest('hex');
-
 /** The optional attachment: { name, type, data (base64) } -> { name, type, bytes } or null */
 function readAttachment(file) {
   if (!file || !file.data) return null;
@@ -46,18 +41,6 @@ function readAttachment(file) {
   if (bytes.length > MAX_FILE_BYTES) throw new ApiError(400, 'The attached file must be 2 MB or smaller');
   if (!FILE_TYPES[type](bytes)) throw new ApiError(400, 'The attached file is not a real PNG, JPG or PDF');
   return { name, type, bytes };
-}
-
-/** Makes a new code for the ticket and emails it. Returns true when the email went out. */
-async function sendCode(ticket) {
-  const code = String(crypto.randomInt(0, 10000)).padStart(4, '0');
-  await query(
-    `UPDATE support_tickets SET code_hash = $1, code_attempts = 0, code_sent_at = NOW(),
-            code_expires_at = NOW() + make_interval(mins => $2) WHERE id = $3`,
-    [hashCode(ticket.id, code), CODE_MINUTES, ticket.id]
-  );
-  const { subject, html } = supportCodeEmail(ticket.name, code);
-  return sendEmail({ to: ticket.email, name: ticket.name, subject, html });
 }
 
 async function findTicket(id) {
@@ -81,67 +64,21 @@ export async function createTicket(req, res) {
   if (message.length < 20) throw new ApiError(400, 'Please describe the problem in at least 20 characters');
   const file = readAttachment(body.attachment);
 
-  // Forms that were never confirmed are removed after a day
+  // Old forms from the time a code was needed (never confirmed) are removed
   await query("DELETE FROM support_tickets WHERE status = 'Unverified' AND created_at < NOW() - INTERVAL '1 day'");
 
+  // Saved straight away as "Open" with its own number
+  const ticketNumber = await generateNumber({ query }, 'support');
   const { rows } = await query(
-    `INSERT INTO support_tickets (name, email, category, subject, message, attachment_name, attachment_type, attachment_data)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, name, email`,
-    [name, email, category, subject, message, file?.name ?? null, file?.type ?? null, file?.bytes ?? null]
-  );
-  const emailSent = await sendCode(rows[0]);
-  res.status(201).json({ data: { id: rows[0].id, email, email_sent: emailSent } });
-}
-
-// POST /api/support/:id/resend   -> a new code (at most one a minute)
-export async function resendTicketCode(req, res) {
-  const id = requireUuid(req.params.id, 'ticket id');
-  const { rows } = await query(
-    `SELECT id, name, email, code_sent_at > NOW() - make_interval(secs => $2) AS just_sent
-     FROM support_tickets WHERE id = $1 AND status = 'Unverified'`,
-    [id, RESEND_SECONDS]
+    `INSERT INTO support_tickets
+       (ticket_number, name, email, category, subject, message, status, verified_at,
+        attachment_name, attachment_type, attachment_data)
+     VALUES ($1, $2, $3, $4, $5, $6, 'Open', NOW(), $7, $8, $9) RETURNING *`,
+    [ticketNumber, name, email, category, subject, message, file?.name ?? null, file?.type ?? null, file?.bytes ?? null]
   );
   const ticket = rows[0];
-  if (!ticket) throw new ApiError(404, 'This form was already sent or is too old. Please fill it in again');
-  if (ticket.just_sent) throw new ApiError(429, 'Please wait a minute before asking for another code');
-  const emailSent = await sendCode(ticket);
-  res.json({ data: { email_sent: emailSent } });
-}
-
-// POST /api/support/:id/verify   body: { code: "1234" }
-export async function verifyTicket(req, res) {
-  const id = requireUuid(req.params.id, 'ticket id');
-  const code = String(req.body?.code ?? '').trim();
-  if (!/^\d{4}$/.test(code)) throw new ApiError(400, 'Please enter the 4-digit code from the email');
-
-  const { rows } = await query(
-    `SELECT id, code_hash, code_attempts, code_expires_at < NOW() AS expired FROM support_tickets
-     WHERE id = $1 AND status = 'Unverified'`,
-    [id]
-  );
-  const saved = rows[0];
-  if (!saved || !saved.code_hash) throw new ApiError(400, 'This form was already sent or is too old. Please fill it in again');
-  if (saved.expired) throw new ApiError(400, 'This code has expired. Ask for a new code');
-  if (saved.code_attempts >= MAX_TRIES) throw new ApiError(400, 'Too many wrong tries. Ask for a new code');
-
-  const same = crypto.timingSafeEqual(Buffer.from(saved.code_hash), Buffer.from(hashCode(id, code)));
-  if (!same) {
-    await query('UPDATE support_tickets SET code_attempts = code_attempts + 1 WHERE id = $1', [id]);
-    const left = MAX_TRIES - saved.code_attempts - 1;
-    throw new ApiError(400, left > 0 ? `Wrong code. ${left} ${left === 1 ? 'try' : 'tries'} left` : 'Too many wrong tries. Ask for a new code');
-  }
-
-  // Confirmed: give it a number and open it
-  const ticketNumber = await generateNumber({ query }, 'support');
-  await query(
-    `UPDATE support_tickets SET status = 'Open', ticket_number = $1, verified_at = NOW(),
-            code_hash = NULL, code_expires_at = NULL WHERE id = $2`,
-    [ticketNumber, id]
-  );
 
   // Email the office (with the file) and a receipt to the sender
-  const { rows: full } = await query('SELECT * FROM support_tickets WHERE id = $1', [id]);
-  const ticket = full[0];
   const toOffice = supportNewEmail(ticket);
   await sendEmail({
     to: env.email.supportTo,
@@ -153,7 +90,7 @@ export async function verifyTicket(req, res) {
   const receipt = supportReceivedEmail(ticket);
   await sendEmail({ to: ticket.email, name: ticket.name, subject: receipt.subject, html: receipt.html, replyTo: env.email.supportTo });
 
-  res.json({ data: { ticket_number: ticketNumber } });
+  res.status(201).json({ data: { ticket_number: ticketNumber, email } });
 }
 
 // ---------------------------------------------------------------------

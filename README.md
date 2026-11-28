@@ -46,11 +46,11 @@ Customers log in to see their own bills, pay, and send service requests.
 
 | Admin dashboard | Customer dashboard |
 | --- | --- |
-| ![Admin dashboard](docs/images/02_dashboard.png) | ![Customer dashboard](docs/images/10_customer_dashboard.png) |
+| ![Admin dashboard](docs/screenshots/10_admin_dashboard.jpg) | ![Customer dashboard](docs/screenshots/40_my_dashboard.jpg) |
 | **Bill details** | **Reports** |
-| ![Bill details](docs/images/07_bill_details.png) | ![Reports](docs/images/09_reports.png) |
+| ![Bill details](docs/screenshots/25_bill_with_late_fee.jpg) | ![Reports](docs/screenshots/29_reports.jpg) |
 
-More pages: [docs/05_user_guide.md](docs/05_user_guide.md) and [docs/screenshots/](docs/screenshots/). All people in the pictures are made up or blurred.
+More pages: [docs/05_user_guide.md](docs/05_user_guide.md) and [docs/screenshots/](docs/screenshots/) (41 pages, light and dark mode). Every person in the pictures is made-up sample data.
 
 ## Features
 

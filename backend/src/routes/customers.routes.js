@@ -5,6 +5,7 @@ import {
   deleteCustomer,
   deleteCustomerForever,
   deleteCustomerPhoto,
+  getCustomerPhoto,
   setCustomerPhoto,
   getCustomer,
   getSqlFileStatus,
@@ -28,7 +29,8 @@ router.get('/:id', getCustomer);
 router.put('/:id', updateCustomer);
 router.delete('/:id', deleteCustomer);
 router.delete('/:id/permanent', deleteCustomerForever); // for ever, everywhere (type the customer number to confirm)
-router.put('/:id/photo', setCustomerPhoto); // profile picture
+router.get('/:id/photo', getCustomerPhoto); // profile picture (the customer list loads it per row)
+router.put('/:id/photo', setCustomerPhoto);
 router.delete('/:id/photo', deleteCustomerPhoto);
 router.get('/:id/statement', getCustomerStatement); // bills, late fees and payments with a running balance
 

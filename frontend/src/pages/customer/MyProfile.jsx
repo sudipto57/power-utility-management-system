@@ -100,11 +100,12 @@ export default function MyProfile() {
         {p.connections.length === 0 ? (
           <EmptyState icon="plug" title="No connections yet" />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          // On a laptop the cards stand in the middle (3 in a row; a row with fewer cards is centred too)
+          <div className="grid gap-4 sm:grid-cols-2 lg:flex lg:flex-wrap lg:justify-center">
             {p.connections.map((co, index) => (
               <div
                 key={co.id}
-                className="animate-fade-up rounded-2xl bg-gradient-to-br from-sand-900 to-sand-950 p-5 text-white shadow-md transition hover:-translate-y-1"
+                className="animate-fade-up rounded-2xl lg:w-[calc((100%-2rem)/3)] bg-gradient-to-br from-sand-900 to-sand-950 p-5 text-white shadow-md transition hover:-translate-y-1"
                 style={{ animationDelay: `${150 + index * 60}ms` }}
               >
                 <div className="flex items-center justify-between">

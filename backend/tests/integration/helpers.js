@@ -21,7 +21,7 @@ export const CUSTOMER = { login: 'sumaiya.khanam', password: 'customer123' };
 let server;
 let baseUrl;
 let db;
-const printed = []; // every console.log line, so we can read the 4-digit login code from the "email"
+const printed = []; // every console.log line, so we can read a 4-digit code from the "email"
 
 /** Starts the API on a free port, sets a known staff password in the TEST database. */
 const originalLog = console.log;
@@ -31,7 +31,7 @@ export async function startApi() {
   db = await import('../../src/config/db.js');
   const hash = await bcrypt.hash(ADMIN.password, 10);
   await db.query('UPDATE users SET password_hash = $1, status = $2 WHERE LOWER(username) = LOWER($3)', [hash, 'Active', ADMIN.login]);
-  // Old unused login codes from an earlier run would stop a new code from being sent
+  // A login lock left from an earlier run would ask for a code
   await db.query(
     "DELETE FROM account_codes WHERE purpose = 'login' AND user_id = (SELECT id FROM users WHERE LOWER(username) = LOWER($1))",
     [CUSTOMER.login]
@@ -69,12 +69,12 @@ export async function adminToken() {
   return body.data.token;
 }
 
-/** Customer login: password first, then the 4-digit code from the email (printed, not sent). */
+/** Customer login (no code needed while the login is not locked). */
 export async function customerToken() {
-  const first = await api('POST', '/auth/login', { body: { ...CUSTOMER, role: 'customer', resend: true } });
-  if (!first.body?.data?.needs_code) throw new Error(`Customer login failed: ${JSON.stringify(first.body)}`);
-  const code = printed.join('\n').match(/code: (\d{4})/g)?.at(-1)?.slice(-4);
-  const second = await api('POST', '/auth/verify-login', { body: { login: CUSTOMER.login, code } });
-  if (second.status !== 200) throw new Error(`Login code failed: ${JSON.stringify(second.body)}`);
-  return second.body.data.token;
+  const { status, body } = await api('POST', '/auth/login', { body: { ...CUSTOMER, role: 'customer' } });
+  if (status !== 200 || !body.data.token) throw new Error(`Customer login failed: ${JSON.stringify(body)}`);
+  return body.data.token;
 }
+
+/** The last 4-digit code that was "emailed" (printed, not sent). */
+export const lastPrintedCode = () => printed.join('\n').match(/code: (\d{4})/g)?.at(-1)?.slice(-4);

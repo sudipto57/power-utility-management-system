@@ -42,7 +42,7 @@ const EMPTY_SIGNUP = {
 /**
  * Login + Sign up card with the Customer / Admin slide switch.
  * role: 'customer' | 'admin'      mode: 'login' | 'signup' (sign up is for customers only)
- * step (customers only): 'login_code' = type the code from the login email (every login),
+ * step (customers only): 'login_code' = type the code from the login email (only after 3 wrong passwords in 2 minutes),
  *   'confirm' = type the code from the sign up email, 'forgot' = forgot password
  */
 export default function AuthCard({ role, mode, onRoleChange, onModeChange }) {
@@ -103,7 +103,7 @@ export default function AuthCard({ role, mode, onRoleChange, onModeChange }) {
     try {
       const result = await login(loginForm.login.trim(), loginForm.password, role);
       if (result.needs_code) {
-        // Customer: right password, now the 4-digit code from the email
+        // Customer whose login is locked (3 wrong passwords in 2 minutes): now the 4-digit code from the email
         setLoginResult(result);
         setStep('login_code');
         setLoading(false);
@@ -244,7 +244,7 @@ export default function AuthCard({ role, mode, onRoleChange, onModeChange }) {
             {role === 'admin'
               ? 'Manage customers, meters, bills and requests.'
               : step === 'login_code'
-                ? 'For your security, every login needs the code we email to you.'
+                ? 'There were too many wrong passwords. For your security, type the code we email to you.'
                 : step === 'confirm'
                 ? 'One last step: type the 4-digit code from your email.'
                 : step === 'forgot'
@@ -398,7 +398,7 @@ export default function AuthCard({ role, mode, onRoleChange, onModeChange }) {
               <button
                 type="button"
                 onClick={() => switchRole(wrongTab.role, true)}
-                className="mt-1.5 inline-flex items-center gap-1 text-xs font-extrabold text-amber-900 underline-offset-2 hover:underline"
+                className="mt-1.5 inline-flex items-center gap-1 text-xs font-extrabold text-amber-900 underline-offset-2 dark:text-sand-800 hover:underline"
               >
                 Switch to the {wrongTab?.role === 'customer' ? 'Customer' : 'Admin'} tab
                 <Icon name="arrowRight" className="h-3.5 w-3.5" />

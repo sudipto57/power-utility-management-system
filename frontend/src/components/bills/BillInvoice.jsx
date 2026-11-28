@@ -13,7 +13,7 @@ export default function BillInvoice({ bill }) {
       {/* Coloured top strip */}
       <div className="h-2 bg-gradient-to-r from-amber-300 via-amber-500 to-orange-500" />
 
-      <div className="p-6 sm:p-10">
+      <div className="p-6 sm:p-10 print:p-7">
         <header className="flex flex-wrap items-start justify-between gap-6">
           <Logo />
           <div className="text-right">
@@ -25,7 +25,7 @@ export default function BillInvoice({ bill }) {
           </div>
         </header>
 
-        <div className="mt-8 grid gap-6 sm:grid-cols-2">
+        <div className="mt-8 grid gap-6 sm:grid-cols-2 print:mt-5">
           <div className="rounded-xl bg-sand-50 p-4">
             <p className="text-[11px] font-bold uppercase tracking-wider text-sand-500">Billed to</p>
             <p className="mt-2 font-bold text-sand-900">{bill.customer_name}</p>
@@ -77,7 +77,7 @@ export default function BillInvoice({ bill }) {
               PAID
             </div>
           )}
-          <table className="mt-8 w-full text-sm">
+          <table className="mt-8 w-full text-sm print:mt-5">
             <thead>
               <tr className="border-b border-sand-200 text-left text-[11px] font-bold uppercase tracking-wider text-sand-500">
                 <th className="pb-2">Description</th>
@@ -140,7 +140,7 @@ export default function BillInvoice({ bill }) {
         </div>
 
         {bill.payments?.length > 0 && (
-          <div className="mt-8">
+          <div className="mt-8 print:mt-5">
             <p className="text-[11px] font-bold uppercase tracking-wider text-sand-500">Payments</p>
             <ul className="mt-2 divide-y divide-sand-100 rounded-xl ring-1 ring-sand-200">
               {bill.payments.map((p) => (
@@ -163,7 +163,7 @@ export default function BillInvoice({ bill }) {
           </div>
         )}
 
-        <p className="mt-10 border-t border-dashed border-sand-200 pt-4 text-center text-xs text-sand-500">
+        <p className="mt-10 border-t border-dashed border-sand-200 pt-4 text-center text-xs text-sand-500 print:mt-6">
           {bill.notes} · Thank you for using Sparkility
         </p>
       </div>

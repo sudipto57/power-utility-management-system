@@ -79,7 +79,7 @@ export default function AppLayout({ menu, roleLabel, role }) {
         {/* key = path, so every page plays its entrance animation */}
         <main
           key={location.pathname}
-          className="mx-auto w-full max-w-7xl animate-fade-in px-4 py-6 sm:px-6 lg:px-8 lg:py-8 print:p-0"
+          className="mx-auto w-full max-w-7xl animate-fade-in px-4 pt-6 pb-24 sm:px-6 sm:pb-6 lg:px-8 lg:py-8 print:p-0"
         >
           {/* Each page's code is downloaded the first time it is opened (see App.jsx);
               meanwhile the menu stays and a page-shaped placeholder shows */}

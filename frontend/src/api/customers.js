@@ -10,6 +10,7 @@ export const deleteCustomerForever = (id, confirm) =>
   apiRequest(`/customers/${id}/permanent`, { method: 'DELETE', body: { confirm } });
 export const getCustomerStatement = (id) => apiRequest(`/customers/${id}/statement`);
 // Profile picture (photo = a data URL made by components/common/ProfilePhoto.jsx)
+export const getCustomerPhoto = (id) => apiRequest(`/customers/${id}/photo`); // { photo } or { photo: null }
 export const setCustomerPhoto = (id, photo) => apiRequest(`/customers/${id}/photo`, { method: 'PUT', body: { photo } });
 export const deleteCustomerPhoto = (id) => apiRequest(`/customers/${id}/photo`, { method: 'DELETE' });
 

@@ -79,6 +79,7 @@ export default function BillDetails() {
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader
+        noPrint
         back="/admin/bills"
         title={`Bill ${bill.bill_number}`}
         subtitle={

@@ -7,7 +7,7 @@ Since 28 Nov 2026 the project has automated tests. They use Node's built-in test
 | Suite | Command | Tests | What it checks |
 | --- | --- | --- | --- |
 | API rules (unit) | `cd backend && npm test` | 25 | `utils/validate.js` and `utils/countries.js`: required text, allowed values, ids, dates (29 Feb only in leap years), emails, usernames, password strength, phone numbers per country, whole numbers |
-| API + database (integration) | `cd backend && npm run test:integration` | 29 | **Database:** 23 tables, the bill formula, the payment trigger (Paid / not paid), a reading lower than the last one is refused, the activity log. **API:** health and 404, wrong password, wrong login tab, the 4-digit login code, no token 401, wrong role 403, a customer sees only their own bills, missing or bad input 400, and the full flow customer → connection → reading → bill preview → bill → mark paid → mark unpaid → delete guard (409) |
+| API + database (integration) | `cd backend && npm run test:integration` | 30 | **Database:** 23 tables, the bill formula, the payment trigger (Paid / not paid), a reading lower than the last one is refused, the activity log. **API:** health and 404, wrong password, wrong login tab, customer login without a code, the login lock (3 wrong passwords in 2 minutes → the right password needs the emailed code → the code unlocks), the Support form (saved as Open with a SUP- number, no code), no token 401, wrong role 403, a customer sees only their own bills, missing or bad input 400, and the full flow customer → connection → reading → bill preview → bill → mark paid → mark unpaid → delete guard (409) |
 | Website helpers (unit) | `cd frontend && npm test` | 15 | `utils/format.js` (taka, lakh / crore, dates, names, initials) and `utils/accountRules.js` (the sign-up rules shown while typing) |
 
 The test files live in `backend/tests/unit/`, `backend/tests/integration/` and `frontend/tests/`. The test commands need **Node.js 22** (they use a file pattern that Node 20 does not understand); the app itself still runs on Node 20.19+.
@@ -28,7 +28,7 @@ DB_NAME=power_utility_test npm run test:integration
 # Windows PowerShell:  $env:DB_NAME="power_utility_test"; npm run test:integration
 ```
 
-The tests set the staff password and read the 4-digit login code from the API's own terminal output, so they need no email key and never send an email. On GitHub the same tests run against a fresh PostgreSQL 16 that is built from the SQL files for every run.
+The tests set the staff password and read the 4-digit code from the API's own terminal output, so they need no email key and never send an email. On GitHub the same tests run against a fresh PostgreSQL 16 that is built from the SQL files for every run.
 
 ## Automated checks (5 Nov 2026)
 
@@ -124,8 +124,10 @@ Run the API tests yourself: Postman → collection → **Run collection** (see `
 | 14 | Search & filter | Search customers, connections, bills, requests | Lists update while typing | ☐ |
 | 15 | Reports | Open Reports | Totals, 5 charts, top customers, latest payments | ☐ |
 | - | Delete guard | Delete Md. Rafiqul Islam (CUST-001) | "Can't delete. Deactivate instead?" | ☐ |
-| - | Print | Open a bill → Print | Only the bill is printed | ☐ |
-| - | Customer login code | Log in as `sumaiya.khanam` / `customer123`; type a wrong code, then the code from the email (or the backend terminal) | "Verify your identity" step, then "Wrong code. 4 tries left", then the Customer portal | ☐ |
+| - | Customer login lock | Log in as `sumaiya.khanam` with a wrong password 3 times, then with `customer123`; type a wrong code, then the code from the email (or the backend terminal); log out and in again | Third try warns about the code; "Verify your identity" step, then "Wrong code. 4 tries left", then the Customer portal; the next login needs no code | ☐ |
+| - | Support form | First page → Support → fill in the form → Send my problem | Ticket number SUP-... at once (no code); it shows on the admin Support page | ☐ |
+| - | Profile picture | My Profile → camera → a photo over 2 MB, then a small one → drag + zoom → Save picture | "Profile Picture must be in 2 MB."; then the cropped picture, also in the admin Customers list | ☐ |
+| - | Print on A4 | Open a bill → Print | Only the bill is printed, on one A4 page | ☐ |
 | - | Sign up + email code | Create a customer account (password with letters and numbers); type a wrong code, then the right one (from the email, or the backend terminal without Brevo) | "Wrong code. 4 tries left"; then logged in to the Customer portal | ☐ |
 | - | Forgot password | Customer tab → Forgot password? → type the phone number → code + new password; log in | Old password refused, new one works | ☐ |
 | - | Profile edit | My Profile → Edit my details → change the address | Saved straight away | ☐ |

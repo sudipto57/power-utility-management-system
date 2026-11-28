@@ -15,14 +15,14 @@ Open http://localhost:5173. The first page has the login card on the right.
    - **Password:** 8 to 64 characters with a capital and a small letter, a number and a symbol (or a passphrase of 3+ words), without your name, username, email or phone, and without easy patterns like `1234` or `qwerty`. Use a password you do not use anywhere else.
    - **Phone number:** pick the country code first (the box shows the code, e.g. **+880**, with the country name under it; Bangladesh is at the top of the list), then the number. Bangladeshi numbers must be mobile numbers (013 to 019).
    - **Address:** House / road is optional, but **Area** and **City** are both required.
-   **Customers: every login has a second step, like GitHub.** After the right password, the card shows **Verify your identity**: a **4-digit code** is emailed to you (subject *[Sparkility] Sudo email verification code*), valid for 15 minutes and usable once. Type it and press **Verify**. No email? Check spam, or press **Send a new code** (once a minute). Admins log in with the password only.
+   **Customers log in with the password only.** After **3 wrong passwords within 2 minutes** the login is **locked**, like GitHub: the next time the right password is typed, the card shows **Verify your identity** and a **4-digit code** is emailed to you (subject *[Sparkility] Sudo email verification code*), valid for 15 minutes and usable once. Type it and press **Verify**; the lock is then over. There is no way around the code (resetting the password with *Forgot password?* also ends the lock). No email? Check spam, or press **Send a new code** (once a minute). Admins log in with the password only.
 4. After signing up, a **4-digit code** arrives by email. Type it in the box to confirm the email; you are then logged in. No email? Check spam, or press **Send a new code** (once a minute). The code works for 15 minutes.
 5. **Forgot password?** (under the password box, Customer tab): type your **email or phone number** → a 4-digit code goes to the email saved on your account → type the code and a new password. Anyone still logged in with the old password is logged out.
 
 Admins land on the **Admin panel**; customers land on the **Customer portal**. Each role only sees its own menu.
 The top of the first page shows a **live clock** (today's date and the time). Scroll down for the Vision, the Overview (search box + category buttons), the **Bill estimator**, How it works, the FAQ, **Support** and contact details.
 
-- **Support** (also in the top menu and under Explore at the bottom): anybody can describe a problem and attach one photo or PDF (2 MB). Press **Send my problem**, type the 4-digit code from the email, and the problem goes to the office (`pums.admins@gmail.com` and the admin **Support** page) with a ticket number like SUP-2026-001. When the office solves it, the reply arrives by email.
+- **Support** (also in the top menu and under Explore at the bottom): anybody can describe a problem and attach one photo or PDF (2 MB). Press **Send my problem** and the problem goes straight to the office (no email code) (`pums.admins@gmail.com` and the admin **Support** page) with a ticket number like SUP-2026-001. When the office solves it, the reply arrives by email.
 
 - **Bill estimator**: pick Residential / Commercial and Single / Three Phase, type the units (or use the slider). The estimate comes from the database bill function, slab by slab.
 - **▶ Watch demo** (next to *Explore services* and in *How it works*): a one-minute video tour of the website.
@@ -39,7 +39,7 @@ All money is shown in Bangladeshi Taka, for example **৳2,095.80**; big totals 
 
 ### Dashboard (feature 3)
 
-Four live numbers (customers, active services, unpaid bills, open complaints), a **billed vs collected** chart for the last 6 months, bills by status, the **latest 10 activities**, quick-action buttons and **Needs attention** (online payments to confirm, customer readings to check, overdue bills, complaints waiting, money to collect — click one to open the filtered list).
+Four live numbers (customers, active services, unpaid bills, open complaints), a **billed vs collected** chart for the last 6 months, bills by status, the **latest 10 activities**, quick-action buttons and **Needs attention** (online payments to confirm, customer readings to check, overdue bills, complaints waiting, money to collect — click one to open the filtered list). **Refresh** (in the banner) loads the numbers, charts, activities and profile change requests again: the button spins, the old numbers stay until the new ones arrive, then *Dashboard updated* pops up.
 
 On every page (Admin and Customer):
 
@@ -54,7 +54,8 @@ On every page (Admin and Customer):
 - **Customers** menu → search by name, ID, phone or e-mail; filter by type and status.
 - **Add customer** → fill the form. Tick *Create a login for this customer* to give them portal access.
 - Click a row to open the **profile**: contact details, connections (meters), bills and requests.
-- **Profile picture:** press the small camera button on the picture (or on the initials) and choose a JPG, PNG or WebP photo. The website cuts out the middle square and makes it small (a 320 × 320 picture), then saves it. **Remove picture** goes back to the initials.
+- **Profile picture:** press the small camera button on the picture (or on the initials) and choose a JPG, PNG or WebP photo of **2 MB at most** (a bigger file shows *Profile Picture must be in 2 MB.*). The **Crop your picture** window opens: drag the picture to move it and use the **Zoom** slider, then **Save picture** (saved as a small 320 × 320 picture). **Remove picture** goes back to the initials. The picture also shows next to the name in the **Customers** list.
+- The green strip above the list says how many customers were added on the website (e.g. *3 new customers are added in the system*) and that they are saved in the live database and on the team laptop (with the time of the last copy). The private file itself is never named on the screen.
 - Long lists (bills, readings, customers ...) show the first **50 rows**; **Show 50 more** at the bottom adds the next ones. Search and the filters always look through every record.
 - ✏️ edits, 🗑️ deletes. A customer **with bills cannot be deleted** (that would erase billing history), so the app offers **Set as Inactive** instead.
 - The newest customers are at the top; people who joined in the last 7 days have a green **New** label.
@@ -93,7 +94,7 @@ On every page (Admin and Customer):
 - A bill that becomes **Overdue** gets a **5 % late fee** once, automatically. The bill shows it under the total. **Waive late fee** (on the bill, with a reason) cancels it.
 - **Paid online:** when a customer uses *Pay now*, the bill shows **Check** and a green box *The customer paid … online* with the method and transaction reference. Check the money arrived, then **Confirm payment** (the bill becomes Paid, the customer gets the receipt) or **Not received** (optional note; the bill stays unpaid). The **Paid online** chip lists every bill waiting for this.
 - **Send due reminders** puts a message in the inbox of every customer whose bill is overdue or due in the next 3 days (and emails them). Pressing it again within 3 days does not remind the same bill twice.
-- Open a bill to see the printable invoice → **Print** (or *Save as PDF* in the print window). The printed copy keeps the logo and colours.
+- Open a bill to see the printable invoice → **Print** (or *Save as PDF* in the print window). The printed copy keeps the logo and colours and fits on **one A4 page** (the print window picks A4 by itself).
 
 ![Generate bill](screenshots/24_generate_bill.jpg)
 ![Bill](screenshots/25_bill_with_late_fee.jpg)
@@ -132,7 +133,7 @@ Totals (billed, collected, outstanding, VAT), customers by type, **top customers
 
 ## Customer
 
-- **My Dashboard**: amount due, overdue bills, open requests, active services, **Alerts** (a bill overdue or due in 3 days, a new bill since your last visit, an office reply, a payment being checked: click one to open it), **Power notices** (outage notices for your area), kWh used per month, latest bill, a **usage gauge** for the latest month (green / amber / red) with a *compared to last month* badge, and **energy-saving tips**.
+- **My Dashboard**: amount due, overdue bills, open requests, active services, **Alerts** (a bill overdue or due in 3 days, a new bill since your last visit, an office reply, a payment being checked: click one to open it), **Power notices** (outage notices for your area), kWh used per month, latest bill, a **usage gauge** for the latest month (green / amber / red) with a *compared to last month* badge, and **energy-saving tips** (**← Back tip** / **Next tip →**).
 - **Meter & Usage**: type the number on your meter (**Send reading**). It waits as *Pending* until the office checks it. You see **this month so far** (kWh since the last official reading), how much a full month will be at this pace and the **bill it is heading for**, plus a warning before the price per kWh goes up (home tariffs have price bands). Below: your last readings and a **bill calculator** with **Count my appliances** (fans, lights, fridge, AC … × hours a day → kWh a month). The calculator and the appliance helper are also on the first page, no login needed.
 - **My Bills**: every bill with its payment status; open one for the full printable bill. A late bill shows its 5 % late fee. **Pay now** (demo): choose *Mobile Banking* or *Card*, pay, then type the **transaction reference** from your payment message. You never type a card number or PIN. The full balance is paid; the bill says *Your payment is being checked* until the office confirms it.
 - **My Payments**: every payment (being checked, completed, not received) with totals. **Receipt** opens a printable receipt with a *PAID* stamp (*Print / Save as PDF*).

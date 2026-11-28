@@ -3,6 +3,30 @@
 What changed in Sparkility, newest first. Dates are 2026. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 29 Nov
+
+### Added
+- Login lock for customers: after 3 wrong passwords within 2 minutes the next login needs a 4-digit
+  code from the email (no way around it; the code or a password reset ends the lock).
+- Crop window for profile pictures (drag + zoom), and a 2 MB limit for the chosen file.
+- Profile pictures in the admin Customers list (`GET /api/customers/:id/photo`, `photo_updated_at` in the list).
+- **← Back tip** in the energy-saving tips.
+
+### Changed
+- Customers log in with the password only (no code at every login).
+- The Support form sends a problem straight away as Open with a ticket number (no email code).
+  `POST /api/support/:id/verify` and `/resend` are gone.
+- Dashboard **Refresh** keeps the old numbers until the new ones arrive, spins, refreshes the change
+  requests too and says *Dashboard updated*.
+- Bills and receipts print on A4 paper and fit on one page.
+- On phones, form buttons sit on the left and every page has room at the bottom, so the round
+  back-to-top button never covers a button or the last card.
+- Dark mode: the wrong-tab warning on the login card is off-white (it was dark brown).
+- My Profile: the electricity connection cards are centred on a laptop.
+- Customers list strip: "3 new customers are added in the system. Data saved in the live database /
+  <computer> (last copied ...)"; the private file path is no longer shown.
+- Texts: Support intro, footer line, bill estimator note.
+
 ## 28 Nov
 
 ### Added

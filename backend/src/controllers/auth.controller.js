@@ -1,6 +1,7 @@
 // Feature 1 (Login System) + Feature 2 (Roles) + Customer Sign Up
-// + email confirmation, forgot password and a login code for customers
-//   (4-digit codes sent by email, like GitHub's "Please verify your identity" emails)
+// + email confirmation, forgot password and a login lock for customers:
+//   after 3 wrong passwords in 2 minutes the next login needs a 4-digit code from the email
+//   (like GitHub's "Please verify your identity" emails)
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
@@ -33,6 +34,8 @@ const USER_SELECT = `
 const CODE_MINUTES = 15; // a code works for 15 minutes
 const MAX_TRIES = 5; // then the customer must ask for a new code
 const RESEND_SECONDS = 60; // at most one new code per minute
+const LOCK_AFTER_WRONG = 3; // wrong passwords ...
+const LOCK_WINDOW_MS = 2 * 60 * 1000; // ... within 2 minutes lock the customer login
 
 function publicUser(user) {
   return {
@@ -140,8 +143,56 @@ function maskEmail(email) {
   return name.length <= 2 ? `${name[0]}*@${domain}` : `${name[0]}${'*'.repeat(Math.min(name.length - 2, 6))}${name.at(-1)}@${domain}`;
 }
 
+// ---------------------------------------------------------------------
+// Login lock (customers only)
+// Wrong passwords are counted in the server's memory for 2 minutes.
+// The lock itself is saved in the database (an unused 'login' row in account_codes),
+// so it stays after a server restart. Only the right code from the email
+// (verify-login) or a password reset removes it.
+// ---------------------------------------------------------------------
+const wrongPasswords = new Map(); // key -> times (ms) of the wrong passwords in the last 2 minutes
+
+/** Remembers one wrong password. Returns how many there were in the last 2 minutes. */
+function countWrongPassword(key) {
+  const now = Date.now();
+  const recent = (wrongPasswords.get(key) || []).filter((time) => now - time < LOCK_WINDOW_MS);
+  recent.push(now);
+  wrongPasswords.set(key, recent);
+  // Forget old entries now and then, so the list never grows big
+  if (wrongPasswords.size > 500) {
+    for (const [oldKey, times] of wrongPasswords) {
+      if (now - times.at(-1) >= LOCK_WINDOW_MS) wrongPasswords.delete(oldKey);
+    }
+  }
+  return recent.length;
+}
+
+/** Locks the login: a 'login' row that is already expired and never emailed. */
+async function lockLogin(userId) {
+  await query('DELETE FROM account_codes WHERE user_id = $1 AND purpose = $2 AND used_at IS NULL', [userId, 'login']);
+  const neverSent = crypto.randomBytes(16).toString('hex'); // nobody knows this "code"
+  await query(
+    `INSERT INTO account_codes (user_id, purpose, code_hash, expires_at) VALUES ($1, 'login', $2, NOW())`,
+    [userId, hashCode(userId, neverSent)]
+  );
+}
+
+/** True while the login is locked (an unused 'login' row exists). */
+async function isLoginLocked(userId) {
+  const { rows } = await query(
+    "SELECT 1 FROM account_codes WHERE user_id = $1 AND purpose = 'login' AND used_at IS NULL LIMIT 1",
+    [userId]
+  );
+  return rows.length > 0;
+}
+
+/** The lock is over: the customer proved by email that it is really them. */
+async function unlockLogin(userId) {
+  await query("UPDATE account_codes SET used_at = NOW() WHERE user_id = $1 AND purpose = 'login' AND used_at IS NULL", [userId]);
+}
+
 /**
- * Customers: after the right password, email a 4-digit login code.
+ * A locked customer typed the right password: email a 4-digit login code.
  * - Logging in again while the last code still works does NOT send another email
  *   (no email flood); that same code is still the right one.
  * - "Send a new code" (resend = true) makes a new code, at most once a minute.
@@ -192,8 +243,9 @@ async function findCustomerLogin(login) {
 // POST /api/auth/login
 // body: { login: "email or username", password: "...", role: "admin" | "customer", resend: true (optional: new code) }
 // role comes from the Customer / Admin switch on the login page (optional, so Postman still works without it)
-// Admin: answer { token, user }.  Customer: answer { needs_code: true, email, expires_at } and a 4-digit
-// code is emailed; POST /api/auth/verify-login with that code gives the token.
+// Answer { token, user }. A locked customer (3 wrong passwords in 2 minutes) gets
+// { needs_code: true, locked: true, email, expires_at } instead and a 4-digit code is emailed;
+// POST /api/auth/verify-login with that code gives the token.
 export async function login(req, res) {
   const loginName = requireText(req.body?.login ?? req.body?.email ?? req.body?.username, 'Email or username');
   const password = requireText(req.body?.password, 'Password');
@@ -206,6 +258,15 @@ export async function login(req, res) {
 
   // Same message for "no such user" and "wrong password" (don't tell attackers which one)
   if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+    // Count it (also for names that do not exist, so the answer is the same for both)
+    const wrong = countWrongPassword(user ? `user:${user.id}` : `name:${loginName.toLowerCase()}`);
+    if (wrong >= LOCK_AFTER_WRONG) {
+      if (user?.role === 'customer') await lockLogin(user.id);
+      throw new ApiError(
+        401,
+        'Wrong email/username or password. Too many wrong tries: the next login needs a 4-digit code from your email.'
+      );
+    }
     throw new ApiError(401, 'Wrong email/username or password');
   }
   // Role Based Login: the account must match the tab that was chosen
@@ -228,15 +289,24 @@ export async function login(req, res) {
     throw new ApiError(403, `Please confirm your email first. Enter the 4-digit code we sent to ${user.email}.`, 'EMAIL_NOT_CONFIRMED');
   }
 
-  // Customers: the password is right, now prove it is really you with the code from your email
-  if (user.role === 'customer') {
+  // A locked customer (too many wrong passwords): the password is right,
+  // now prove it is really you with the code from your email. There is no way around it.
+  if (user.role === 'customer' && (await isLoginLocked(user.id))) {
     const { emailSent, expiresAt, alreadySent } = await sendLoginCode(user, req.body?.resend === true);
     return res.json({
-      data: { needs_code: true, email: maskEmail(user.email), expires_at: expiresAt, email_sent: emailSent, already_sent: alreadySent },
+      data: {
+        needs_code: true,
+        locked: true,
+        email: maskEmail(user.email),
+        expires_at: expiresAt,
+        email_sent: emailSent,
+        already_sent: alreadySent,
+      },
     });
   }
 
-  // Admins: logged in straight away
+  // Everyone else: logged in straight away
+  wrongPasswords.delete(`user:${user.id}`);
   await query('UPDATE users SET last_login = NOW() WHERE id = $1', [user.id]);
 
   res.json({ data: { token: makeToken(user), user: publicUser(user) } });
@@ -359,20 +429,24 @@ export async function resetPassword(req, res) {
 
   const passwordHash = await bcrypt.hash(password, 10);
   await query('UPDATE users SET password_hash = $1 WHERE id = $2', [passwordHash, user.id]);
-  // The code came by email, so the email is confirmed too
+  // The code came by email, so the email is confirmed too, and a login lock is over
   await query("UPDATE account_codes SET used_at = NOW() WHERE user_id = $1 AND purpose = 'confirm_email' AND used_at IS NULL", [user.id]);
+  await unlockLogin(user.id);
+  wrongPasswords.delete(`user:${user.id}`);
 
   res.json({ data: { message: 'Your password was changed. You can log in now.' } });
 }
 
 // POST /api/auth/verify-login   body: { login: "email or username", code: "1234" }
-// Step 2 of a customer login: the right code from the email -> logged in.
+// Step 2 of a locked customer login: the right code from the email -> logged in, lock over.
 export async function verifyLogin(req, res) {
   const loginName = requireText(req.body?.login, 'Email or username');
   const user = await findCustomerLogin(loginName);
   if (!user) throw new ApiError(400, 'Wrong or old code. Please log in again');
 
   await useCode(user.id, 'login', req.body?.code);
+  await unlockLogin(user.id);
+  wrongPasswords.delete(`user:${user.id}`);
   await query('UPDATE users SET last_login = NOW() WHERE id = $1', [user.id]);
   res.json({ data: { token: makeToken(user), user: publicUser(user) } });
 }

@@ -16,7 +16,9 @@
     "hash": "node scripts/hashPassword.js",
     "staff:password": "node scripts/setStaffPassword.js",
     "privacy:check": "node ../tools/privacy-check.mjs",
-    "prepare": "node scripts/installHooks.js"
+    "prepare": "node scripts/installHooks.js",
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "test:integration": "node --test \"tests/integration/*.test.js\""
   },
   "engines": {
     "node": ">=20.19.0"

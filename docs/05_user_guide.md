@@ -1,6 +1,6 @@
 # 5. User guide
 
-How to use each feature. Screenshots are in `docs/images/`.
+How to use each feature. Screenshots are in `docs/screenshots/` (taken on 28 Nov 2026 with the made-up sample data).
 
 ## Logging in (features 1, 2)
 
@@ -31,7 +31,7 @@ The top of the first page shows a **live clock** (today's date and the time). Sc
 All money is shown in Bangladeshi Taka, for example **৳2,095.80**; big totals use lakh and crore (৳2.65 lakh).
 **Log out** is in the top-right corner.
 
-![Login](images/01_login.png)
+![Login](screenshots/02_login.jpg)
 
 ---
 
@@ -47,7 +47,7 @@ On every page (Admin and Customer):
 - The **bell** in the top bar: admins see what needs attention (online payments to confirm, readings customers sent, overdue bills, new complaints, profile changes). Customers see their **inbox**: new bills, due reminders, payments confirmed or not received, readings accepted or not, office replies, power notices and profile answers. Unread messages have an orange dot; opening one marks it read, **Mark all as read** clears the count. The browser tab shows the unread count, e.g. *(2) My Bills*.
 - The thin **News** strip at the top scrolls announcements. Edit them in `frontend/src/components/layout/announcements.js`. The **X** hides it.
 
-![Dashboard](images/02_dashboard.png)
+![Dashboard](screenshots/10_admin_dashboard.jpg)
 
 ### Customers (features 4, 5, 14)
 
@@ -61,7 +61,7 @@ On every page (Admin and Customer):
 - The green strip above the list says how many customers joined after the 200 sample customers. They are saved live in the database **and** copied into `database/private/website_customers.sql` on the laptop (a private file that never goes to GitHub). On the live website an amber strip means some sign-ups are waiting for the laptop to be switched on (they are copied automatically). On the laptop you can also press **Save now**.
 - After a customer signs up, the sign-up card shows their new customer number (e.g. *CUST-201*).
 
-![Customers](images/03_customers.png)
+![Customers](screenshots/11_customers.jpg)
 
 ### Connections & meters (features 6, 7)
 
@@ -70,7 +70,7 @@ On every page (Admin and Customer):
 - Open a connection to see the **meter card** (number, status, odometer of the last reading), meter information, a consumption chart, all readings and bills.
 - **Replace meter** (on a connection): type the old meter's final reading, the new meter number (empty = automatic) and its start reading. The old meter's last reading is saved, the history appears under **Meter replacements**, and the next reading starts from the new meter's start reading.
 
-![Connection details](images/04_connection_details.png)
+![Connection details](screenshots/18_connection_details.jpg)
 
 ### Meter readings (feature 8)
 
@@ -81,7 +81,7 @@ On every page (Admin and Customer):
 - A reading far from the meter's usual use shows a warning after saving. **Usage alerts** (button on *Meter Readings*) lists every reading whose use per day is more than double or less than a third of usual. Check them before billing.
 - The **Sent by customers** tab lists readings customers typed in themselves (*Pending*). **Verify** makes it count (it can be billed straight away); **Reject** asks for an optional note. Either way the customer gets an inbox message. A Pending reading is never billed.
 
-![Reading entry](images/05_reading_entry.png)
+![Reading entry](screenshots/21_reading_entry.jpg)
 
 ### Bills (features 9, 10, 11)
 
@@ -95,8 +95,8 @@ On every page (Admin and Customer):
 - **Send due reminders** puts a message in the inbox of every customer whose bill is overdue or due in the next 3 days (and emails them). Pressing it again within 3 days does not remind the same bill twice.
 - Open a bill to see the printable invoice → **Print** (or *Save as PDF* in the print window). The printed copy keeps the logo and colours.
 
-![Generate bill](images/06_generate_bill.png)
-![Bill](images/07_bill_details.png)
+![Generate bill](screenshots/24_generate_bill.jpg)
+![Bill](screenshots/25_bill_with_late_fee.jpg)
 
 ### Account statement
 
@@ -120,13 +120,13 @@ At the bottom of the **Dashboard** (and in *Needs attention* and the bell): cust
 - **Complaints** → the four coloured cards count Pending / In Progress / Resolved / Cancelled (click one to filter).
 - Open a request → change **status**, **priority**, **assigned staff**, write a **resolution note** (required to resolve), and add notes to the conversation.
 
-![Complaint](images/08_request_details.png)
+![Complaint](screenshots/28_complaint_details.jpg)
 
 ### Reports (feature 15)
 
 Totals (billed, collected, outstanding, VAT), customers by type, **top customers** (from the `customer_billing_summary` view), billed per month, bills by status, collected per month, payment methods and the latest payments. **Print** gives a paper copy.
 
-![Reports](images/09_reports.png)
+![Reports](screenshots/29_reports.jpg)
 
 ---
 
@@ -143,5 +143,5 @@ Totals (billed, collected, outstanding, VAT), customers by type, **top customers
   - **Edit my details**: change your **name and address** straight away.
   - **Request a change**: a new **email, phone number, customer type** or a meter's **connection type** needs the office's OK. The request appears under **My change requests** as *Pending*, then *Approved* or *Rejected* (with the office's note). You also get an email with the answer.
 
-![Customer dashboard](images/10_customer_dashboard.png)
-![New request](images/11_new_request.png)
+![Customer dashboard](screenshots/40_my_dashboard.jpg)
+![New request](screenshots/46_new_request.jpg)

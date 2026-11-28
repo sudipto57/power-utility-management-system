@@ -39,8 +39,9 @@ Database setup order: `00_reset` → `01` → `02` → `03` → `04` → `07` (S
 ## Check your work (before saying something is done)
 
 ```bash
-cd frontend && npm run lint && npm run build     # must show no errors
-cd backend  && npm run db:test                   # database reachable, 23 tables
+cd frontend && npm run lint && npm test && npm run build   # must show no errors, tests pass
+cd backend  && npm test && npm run db:test                 # API unit tests, database reachable (23 tables)
+# API / database changes: DB_NAME=power_utility_test npm run test:integration  (only on a *_test database)
 node tools/privacy-check.mjs                     # no real people's data or secrets
 ```
 

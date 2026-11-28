@@ -11,6 +11,8 @@ What changed in Sparkility, newest first. Dates are 2026. The format follows
   against a fresh PostgreSQL 16 built from the SQL files.
 
 ### Changed
+- All 41 screenshots in `docs/screenshots/` retaken with the new name Sparkility (made-up sample data only);
+  the user guide now uses them, and the old `docs/images/` folder is gone.
 - Repository tidy-up for review: new README, LICENSE (ISC), CONTRIBUTING, SECURITY, this changelog,
   issue and pull request templates, `.editorconfig` and a documentation index (`docs/README.md`).
 

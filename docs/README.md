@@ -17,8 +17,7 @@ Start with the [project README](../README.md). Then read in this order:
 | --- | --- |
 | [checkpoints/](checkpoints/) | Live demo scripts for the course checkpoints |
 | [data-collection/](data-collection/README.md) | The electricity survey (Google Form script and its pictures) used to make the sample data realistic |
-| [images/](images/) | Screenshots used in the user guide |
-| [screenshots/](screenshots/) | A screenshot of every page (made-up or blurred people only) |
+| [screenshots/](screenshots/) | A screenshot of every page, used in the user guide and README (made-up sample data only) |
 
 ## Elsewhere in the repository
 

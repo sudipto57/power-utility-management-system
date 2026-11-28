@@ -12,8 +12,9 @@
 
 ## How I tested it
 
-- [ ] `cd frontend && npm run lint && npm run build` shows no errors
-- [ ] `cd backend && npm run db:test` passes
+- [ ] `cd frontend && npm run lint && npm test && npm run build` shows no errors
+- [ ] `cd backend && npm test && npm run db:test` passes
+- [ ] API or database change: `npm run test:integration` passes on the test database, and new tests were added
 - [ ] The matching Postman request(s) pass
 - [ ] I opened the changed pages as **admin** and as **customer**
 - [ ] Light and dark mode look right

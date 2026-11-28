@@ -1,5 +1,35 @@
 # 6. Testing report
 
+## Automated tests
+
+Since 28 Nov 2026 the project has automated tests. They use Node's built-in test runner (`node:test`), so there is nothing extra to install. GitHub runs all of them on every push and pull request ([`checks.yml`](../.github/workflows/checks.yml)).
+
+| Suite | Command | Tests | What it checks |
+| --- | --- | --- | --- |
+| API rules (unit) | `cd backend && npm test` | 25 | `utils/validate.js` and `utils/countries.js`: required text, allowed values, ids, dates (29 Feb only in leap years), emails, usernames, password strength, phone numbers per country, whole numbers |
+| API + database (integration) | `cd backend && npm run test:integration` | 29 | **Database:** 23 tables, the bill formula, the payment trigger (Paid / not paid), a reading lower than the last one is refused, the activity log. **API:** health and 404, wrong password, wrong login tab, the 4-digit login code, no token 401, wrong role 403, a customer sees only their own bills, missing or bad input 400, and the full flow customer → connection → reading → bill preview → bill → mark paid → mark unpaid → delete guard (409) |
+| Website helpers (unit) | `cd frontend && npm test` | 15 | `utils/format.js` (taka, lakh / crore, dates, names, initials) and `utils/accountRules.js` (the sign-up rules shown while typing) |
+
+The test files live in `backend/tests/unit/`, `backend/tests/integration/` and `frontend/tests/`. The test commands need **Node.js 22** (they use a file pattern that Node 20 does not understand); the app itself still runs on Node 20.19+.
+
+### Integration tests only run on a test database
+
+The integration tests add customers, bills and payments, so they **only run when the database name ends with `_test`**. On any other database (your normal `power_utility_db`, Supabase, the live site) every integration test is skipped with a message, and nothing is written. The database tests also wrap their changes in `BEGIN … ROLLBACK`.
+
+To run them on your laptop:
+
+1. In pgAdmin create an empty database called `power_utility_test`.
+2. Run the SQL files on it in the usual order: `00` → `01` → `02` → `03` → `04` → `09` → `10` → `11` → `12` → `13` → `14` (skip `07`, it is for Supabase).
+3. Run the tests with the test database name (the other settings come from `backend/.env`):
+
+```bash
+cd backend
+DB_NAME=power_utility_test npm run test:integration
+# Windows PowerShell:  $env:DB_NAME="power_utility_test"; npm run test:integration
+```
+
+The tests set the staff password and read the 4-digit login code from the API's own terminal output, so they need no email key and never send an email. On GitHub the same tests run against a fresh PostgreSQL 16 that is built from the SQL files for every run.
+
 ## Automated checks (5 Nov 2026)
 
 Run on a **fresh copy** of the project with a **fresh database** (PostgreSQL 16, Node.js 22).

@@ -91,7 +91,7 @@ More pages: [docs/05_user_guide.md](docs/05_user_guide.md) and [docs/screenshots
 | Database | PostgreSQL on Supabase (also runs on local PostgreSQL), pgAdmin 4 | [`database/`](database/README.md) |
 | API tests | Postman collection + environment | [`postman/`](postman/README.md) |
 | Email | Brevo API (prints to the terminal when no key is set) | `backend/src/utils/email.js` |
-| CI | GitHub Actions: privacy check, lint, build, syntax check | [`.github/workflows/`](.github/workflows/checks.yml) |
+| Tests and CI | `node:test` (unit + API/database integration), GitHub Actions: privacy check, lint, tests, build | [`.github/workflows/`](.github/workflows/checks.yml) |
 
 ## Architecture
 
@@ -165,23 +165,34 @@ power-utility-management-system/
 
 ## Quality checks
 
-Every push and pull request runs [`checks.yml`](.github/workflows/checks.yml):
+**Automated tests** use Node's built-in test runner (`node:test`), so they need no extra library:
+
+| Suite | Command | What it covers |
+| --- | --- | --- |
+| API rules (unit) | `cd backend && npm test` | Input rules: emails, usernames, passwords, phone numbers per country, dates, ids |
+| API + database (integration) | `cd backend && npm run test:integration` | Login and 4-digit codes, role checks, a customer seeing only their own bills, and the full flow customer → connection → reading → bill → paid → unpaid; the bill formula, payment trigger, reading rule and activity log in PostgreSQL |
+| Website helpers (unit) | `cd frontend && npm test` | Taka and lakh/crore formatting, dates, names, the sign-up rules shown while typing |
+
+The integration tests write to the database, so they **only run on a database whose name ends with `_test`** (for example `power_utility_test`). They skip themselves on any other database, so they can never touch Supabase or the live site. How to make a test database: [docs/06_testing_report.md](docs/06_testing_report.md#automated-tests).
+
+Every push and pull request runs [`checks.yml`](.github/workflows/checks.yml) on GitHub:
 
 | Check | What it does |
 | --- | --- |
 | Privacy check | No real emails, phone numbers, password hashes, keys or `.env` files in any new commit |
-| Website lint and build | `oxlint` with zero warnings, then a production `vite build` |
-| API install and syntax | `npm ci`, then every backend file must parse |
+| Website lint, tests and build | `oxlint` with zero warnings, the website unit tests, then a production `vite build` |
+| API install, syntax and tests | `npm ci`, every backend file must parse, the API unit tests |
+| API and database tests | A fresh PostgreSQL 16 built from the SQL files, then the integration tests |
 
-Run them yourself before you push:
+Run the quick ones yourself before you push:
 
 ```bash
-cd frontend && npm run lint && npm run build
-cd backend  && npm run db:test
+cd frontend && npm run lint && npm test && npm run build
+cd backend  && npm test && npm run db:test
 node tools/privacy-check.mjs
 ```
 
-The Postman collection (146 requests, 258 checks) passes against the API. Details: [docs/06_testing_report.md](docs/06_testing_report.md).
+The Postman collection (146 requests, 258 checks) also passes against the API. Details: [docs/06_testing_report.md](docs/06_testing_report.md).
 
 ## Privacy and security
 

@@ -5,6 +5,11 @@ What changed in Sparkility, newest first. Dates are 2026. The format follows
 
 ## 28 Nov
 
+### Added
+- Automated tests with Node's built-in test runner: API rules (25), API + database (29, only on a
+  `*_test` database) and website helpers (15). GitHub runs them on every push, the integration tests
+  against a fresh PostgreSQL 16 built from the SQL files.
+
 ### Changed
 - Repository tidy-up for review: new README, LICENSE (ISC), CONTRIBUTING, SECURITY, this changelog,
   issue and pull request templates, `.editorconfig` and a documentation index (`docs/README.md`).

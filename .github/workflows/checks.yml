@@ -1,6 +1,7 @@
 # Runs on GitHub for every push and pull request.
 # 1. Privacy check: no real customers' data, password hashes or secrets (tools/privacy-check.mjs)
-# 2. Website: lint + build      3. API: install + every file parses
+# 2. Website: lint + unit tests + build      3. API: install + every file parses + unit tests
+# 4. API and database tests: a fresh PostgreSQL with the SQL files, then the integration tests
 # A red cross on the pull request means: fix it before merging.
 name: Checks
 
@@ -55,6 +56,7 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
 
   backend:
@@ -71,3 +73,48 @@ jobs:
       - run: npm ci
       - name: Every backend file parses
         run: for f in $(git ls-files '*.js'); do node --check "$f" || exit 1; done
+      - name: Unit tests
+        run: npm test
+
+  integration:
+    name: API and database tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: power_utility_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # A throwaway database that exists only during this run (made-up sample data only)
+      DB_HOST: localhost
+      DB_PORT: 5432
+      DB_NAME: power_utility_test
+      DB_USER: postgres
+      DB_PASSWORD: ci-only-password
+      DB_SSL: 'false'
+      JWT_SECRET: ci-only-secret-that-is-long-enough-for-the-tests-0123456789
+      SAVE_CUSTOMERS_TO_SQL_FILE: 'false'
+      PGPASSWORD: ci-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the database (same order as docs/04_setup_guide.md, without the Supabase-only file)
+        working-directory: database
+        run: |
+          for f in 00_reset 01_create_tables 02_billing_tables 03_functions_triggers_views 04_sample_data \
+                   09_account_security 10_auto_save 11_extra_features 12_customer_inbox 13_support_and_deletions 14_profile_photos; do
+            echo "Running $f.sql"
+            psql -h localhost -U postgres -d power_utility_test -v ON_ERROR_STOP=1 -q -f "$f.sql" > /dev/null
+          done
+      - run: npm ci
+        working-directory: backend
+      - name: Integration tests
+        working-directory: backend
+        run: npm run test:integration

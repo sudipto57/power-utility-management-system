@@ -1,7 +1,8 @@
 import { apiRequest } from './client';
 
 // role = 'admin' or 'customer' (from the switch bar on the login page)
-// Admins get { token, user }. Customers get { needs_code: true, email, expires_at }: a 4-digit code is emailed.
+// Answer { token, user }. A locked customer (3 wrong passwords in 2 minutes) gets
+// { needs_code: true, locked: true, email, expires_at } instead: a 4-digit code is emailed.
 // resend = true: a customer asks for a NEW login code ("Send a new code")
 export const login = (loginName, password, role, resend = false) =>
   apiRequest('/auth/login', { method: 'POST', body: { login: loginName, password, role, resend } });
@@ -20,7 +21,7 @@ export const forgotPassword = (loginName) =>
 export const resetPassword = (loginName, code, password) =>
   apiRequest('/auth/reset-password', { method: 'POST', body: { login: loginName, code, password } });
 
-// Step 2 of a customer login: the 4-digit code from the email (right code = logged in)
+// Step 2 of a locked customer login: the 4-digit code from the email (right code = logged in)
 export const verifyLogin = (loginName, code) =>
   apiRequest('/auth/verify-login', { method: 'POST', body: { login: loginName, code } });
 

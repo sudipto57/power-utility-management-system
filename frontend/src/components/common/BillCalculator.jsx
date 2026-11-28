@@ -198,7 +198,7 @@ export default function BillCalculator({
             </>
           )}
           <p className="mt-4 text-xs font-semibold text-sand-500">
-            An estimate from today's tariff. Your real bill uses your own meter readings.
+            An Estimate Bill from today's tariff.
           </p>
         </div>
       </div>

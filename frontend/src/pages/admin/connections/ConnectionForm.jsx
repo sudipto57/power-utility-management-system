@@ -140,7 +140,7 @@ export default function ConnectionForm() {
         </Card>
         <div className="mt-6 space-y-4">
           <FormError message={error} />
-          <div className="flex justify-end gap-3">
+          <div className="flex justify-start gap-3 sm:justify-end">
             <Button variant="secondary" onClick={() => navigate(-1)} disabled={saving}>
               Cancel
             </Button>

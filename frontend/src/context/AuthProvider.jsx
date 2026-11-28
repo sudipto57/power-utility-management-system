@@ -32,8 +32,8 @@ export default function AuthProvider({ children }) {
     return () => window.removeEventListener('auth:expired', onExpired);
   }, []);
 
-  // Admins are logged in straight away. Customers get { needs_code: true, ... } back:
-  // a 4-digit code was emailed and verifyLogin() finishes the login.
+  // Logged in straight away. A locked customer (3 wrong passwords in 2 minutes) gets
+  // { needs_code: true, ... } back: a 4-digit code was emailed and verifyLogin() finishes the login.
   const login = useCallback(async (loginName, password, role) => {
     const result = await authApi.login(loginName, password, role);
     if (result.needs_code) return result;

@@ -78,7 +78,7 @@ More pages: [docs/05_user_guide.md](docs/05_user_guide.md) and [docs/screenshots
 
 **Accounts and security**
 
-- Sign-up with email confirmation, forgot password, and a 4-digit email code at every customer login
+- Sign-up with email confirmation, forgot password, and a login lock: after 3 wrong passwords in 2 minutes a customer needs a 4-digit email code
 - Passwords hashed with bcrypt, JWT login tokens, role checks on every admin route, rate limits on login and codes
 - Support form on the first page, light and dark mode
 

@@ -35,4 +35,4 @@ export const OPEN_BILL_STATUSES = ['Unpaid', 'Partially Paid', 'Overdue'];
 
 // Support form on the first page (database/13_support_and_deletions.sql)
 export const SUPPORT_CATEGORIES = ['Billing', 'Meter or reading', 'Power outage', 'Account or login', 'Website problem', 'Other'];
-export const SUPPORT_STATUSES = ['Open', 'In Progress', 'Solved']; // 'Unverified' = email not confirmed yet (not shown to admins)
+export const SUPPORT_STATUSES = ['Open', 'In Progress', 'Solved']; // ('Unverified' in the table = old forms from the code step, never shown)

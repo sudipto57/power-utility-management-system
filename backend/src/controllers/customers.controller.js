@@ -29,7 +29,9 @@ const CUSTOMER_SELECT = `
          COALESCE(s.total_billed, 0)       AS total_billed,
          COALESCE(s.total_paid, 0)         AS total_paid,
          COALESCE(s.outstanding_amount, 0) AS outstanding_amount,
-         COALESCE(s.unpaid_bills, 0)       AS unpaid_bills
+         COALESCE(s.unpaid_bills, 0)       AS unpaid_bills,
+         -- when the profile picture last changed (NULL = no picture); the list loads the picture itself separately
+         (SELECT p.updated_at FROM customer_photos p WHERE p.customer_id = c.id) AS photo_updated_at
   FROM customers c
   LEFT JOIN users u ON u.id = c.user_id
   LEFT JOIN customer_billing_summary s ON s.customer_id = c.id`;
@@ -116,6 +118,12 @@ export async function getCustomer(req, res) {
   res.json({
     data: { ...customer, photo, connections: connections.rows, bills: bills.rows, requests: requests.rows },
   });
+}
+
+// GET /api/customers/:id/photo   -> { photo: "data:image/jpeg;base64,..." } or { photo: null }  (for the customer list)
+export async function getCustomerPhoto(req, res) {
+  const id = requireUuid(req.params.id, 'customer id');
+  res.json({ data: { photo: await photoUrlFor(id) } });
 }
 
 // PUT /api/customers/:id/photo   body: { photo: "data:image/jpeg;base64,..." }   (new or changed profile picture)

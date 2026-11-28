@@ -12,7 +12,7 @@ export default function LandingFooter({ onOpenAuth }) {
         <div>
           <Logo />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-sand-500">
-            Manage customers, meters, bills and complaints in one simple online system.
+            Manage Customers, Meters, Bills and Complaints in one online system.
           </p>
           <div className="mt-5 flex gap-2">
             {SOCIALS.map((social) => (

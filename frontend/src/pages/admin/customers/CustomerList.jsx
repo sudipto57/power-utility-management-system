@@ -15,7 +15,8 @@ import StatusBadge from '../../../components/common/StatusBadge';
 import ErrorState from '../../../components/common/ErrorState';
 import ConfirmDialog from '../../../components/common/ConfirmDialog';
 import { CUSTOMER_STATUSES, CUSTOMER_TYPES } from '../../../utils/options';
-import { formatMoney, initials } from '../../../utils/format';
+import CustomerAvatar from '../../../components/common/CustomerAvatar';
+import { formatMoney } from '../../../utils/format';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 // Joined in the last 7 days (shows a small "New" label in the list)
@@ -78,9 +79,7 @@ export default function CustomerList() {
       header: 'Customer',
       render: (c) => (
         <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-sand-800 to-sand-950 text-xs font-bold text-amber-300">
-            {initials(c.full_name)}
-          </span>
+          <CustomerAvatar customer={c} />
           <div className="min-w-0">
             <p className="flex items-center gap-2 truncate font-semibold text-sand-900">
               {c.full_name}
@@ -237,16 +236,17 @@ function SqlFileStrip() {
   if (error || !data) return null; // the list below still works; this strip is only extra information
 
   const upToDate = data.waiting === 0;
-  const where = data.computer ? `on ${data.computer}` : 'on the laptop';
+  // The file path stays private: the strip only names the computer, never the folder or file
+  const computer = data.computer || 'the laptop';
   const when = data.last_saved ? ` (last copied ${data.last_saved})` : '';
 
   let detail;
   if (upToDate) {
-    detail = `All of them are also in ${data.file} ${where}${when}.`;
+    detail = `Data saved in the live database / ${computer}${when}`;
   } else if (data.found) {
-    detail = `${data.waiting} not copied into ${data.file} yet. Press "Save now".`;
+    detail = `${data.waiting} not copied to ${computer} yet. Press "Save now".`;
   } else {
-    detail = `${data.waiting} waiting safely in the database. They are copied into ${data.file} automatically when the laptop is on${when}.`;
+    detail = `${data.waiting} waiting safely in the live database. They are copied to ${computer} automatically when it is on${when}.`;
   }
 
   return (
@@ -264,8 +264,8 @@ function SqlFileStrip() {
       </span>
       <div className="min-w-0 flex-1 text-sm">
         <p className="font-bold text-sand-900">
-          {data.customers_in_database} new {data.customers_in_database === 1 ? 'customer' : 'customers'} since the sample data
-          <span className="font-semibold text-sand-500"> · saved live in the database</span>
+          {data.customers_in_database} new {data.customers_in_database === 1 ? 'customer is' : 'customers are'} added in the
+          system.
         </p>
         <p className="text-xs text-sand-600">{detail}</p>
       </div>

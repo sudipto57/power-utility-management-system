@@ -180,20 +180,6 @@ export function feedbackEmail({ rating, topic, message, name, email }) {
 // Support emails (the Support form on the first page)
 // ---------------------------------------------------------------------
 
-/** The 4-digit code that proves the email address is real */
-export function supportCodeEmail(name, code) {
-  return {
-    subject: '[Sparkility] Support email verification code',
-    html: layout(
-      `Please confirm your email, ${escapeHtml(name)}`,
-      `<p>Here is your code to send your problem to the Sparkility office:</p>
-       <p style="font-family:Consolas,'Courier New',monospace;font-size:34px;font-weight:800;letter-spacing:10px;margin:18px 0;color:#1f1a15">${code}</p>
-       <p>This code is valid for 15 minutes and can only be used once.</p>
-       <p style="margin-top:20px;color:#94a3b8;font-size:12px">You are receiving this email because this address was typed in the Support form. If this was not you, you can ignore it.</p>`
-    ),
-  };
-}
-
 const ticketTable = (ticket) =>
   `<table style="width:100%;border-collapse:collapse;font-size:14px">
      <tr><td style="padding:4px 0;color:#64748b;width:110px">Ticket</td><td style="padding:4px 0;font-weight:700">${escapeHtml(ticket.ticket_number)}</td></tr>

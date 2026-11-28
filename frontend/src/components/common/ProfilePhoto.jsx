@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import Icon from './Icon';
+import PhotoCropper from './PhotoCropper';
 import useToast from '../../hooks/useToast';
 import { initials } from '../../utils/format';
 
-const SIZE = 320; // pictures are saved as a 320 x 320 JPEG (about 30-80 KB)
+const MAX_BYTES = 2 * 1024 * 1024; // the chosen file may be 2 MB at most
 
 const SHAPES = {
   md: 'h-16 w-16 rounded-2xl text-xl', // customer profile header (admin)
@@ -11,31 +12,8 @@ const SHAPES = {
 };
 
 /**
- * Makes a small square JPEG (as a data URL) from the chosen file:
- * cuts the middle square out of the picture and shrinks it to 320 x 320.
- */
-async function shrinkPicture(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode(); // fails when the file is not a picture the browser can read
-    const side = Math.min(img.naturalWidth, img.naturalHeight);
-    const canvas = document.createElement('canvas');
-    canvas.width = SIZE;
-    canvas.height = SIZE;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#ffffff'; // see-through PNG parts become white, not black
-    ctx.fillRect(0, 0, SIZE, SIZE);
-    ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, SIZE, SIZE);
-    return canvas.toDataURL('image/jpeg', 0.85);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-/**
  * Profile picture with a camera button to add or change it (initials when there is no picture).
+ * A new picture first opens the crop pop-up (PhotoCropper), then it is saved.
  * <ProfilePhoto name="Deep Kumar" photo={c.photo} onSave={(dataUrl) => api(...)} onRemove={() => api(...)} />
  * onSave / onRemove return the backend answer: { photo } (the saved picture, or null).
  */
@@ -44,26 +22,33 @@ export default function ProfilePhoto({ name, photo, onSave, onRemove, size = 'md
   const fileRef = useRef(null);
   const [current, setCurrent] = useState(photo || null);
   const [busy, setBusy] = useState(false);
+  const [file, setFile] = useState(null); // the chosen file, open in the crop pop-up
 
-  const choose = async (event) => {
-    const file = event.target.files?.[0];
+  const choose = (event) => {
+    const chosen = event.target.files?.[0];
     event.target.value = ''; // so choosing the same file again still works
-    if (!file) return;
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+    if (!chosen) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(chosen.type)) {
       toast.error('Please choose a JPG, PNG or WebP picture');
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error('The picture is too large (10 MB at most)');
+    if (chosen.size > MAX_BYTES) {
+      toast.error('Profile Picture must be in 2 MB.');
       return;
     }
+    setFile(chosen);
+  };
+
+  // "Save picture" in the crop pop-up
+  const save = async (dataUrl) => {
     setBusy(true);
     try {
-      const result = await onSave(await shrinkPicture(file));
+      const result = await onSave(dataUrl);
       setCurrent(result.photo);
+      setFile(null);
       toast.success('Profile picture saved');
     } catch (err) {
-      toast.error(err.message || 'This picture could not be read. Please try another one');
+      toast.error(err.message || 'This picture could not be saved. Please try again');
     } finally {
       setBusy(false);
     }
@@ -115,6 +100,7 @@ export default function ProfilePhoto({ name, photo, onSave, onRemove, size = 'md
         </button>
         <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={choose} className="hidden" />
       </div>
+      {file && <PhotoCropper file={file} saving={busy} onCancel={() => setFile(null)} onDone={save} />}
       {current && (
         <button
           type="button"

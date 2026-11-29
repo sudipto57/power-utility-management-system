@@ -78,7 +78,7 @@ You already connected Supabase to pgAdmin. We run the SQL files there.
    1. Make a free account at **brevo.com** (300 emails a day).
    2. **Senders, Domains & IPs → Senders → Add a sender** with your Gmail address, and click the link Brevo emails you.
    3. **SMTP & API → API Keys → Generate a new API key**. Put it in `BREVO_API_KEY=`, and your sender address in `EMAIL_FROM=`.
-   4. `APP_URL=` is the website address used for the buttons in the emails (the Render website address when the site is live).
+   4. `APP_URL=` is the website address used for the buttons in the emails (on the live site `https://sparkility.com`).
    5. `SUPPORT_EMAIL=pums.admins@gmail.com` is where new problems from the **Support** form are emailed (it is already in `.env.example`; add the same line on Render under **Environment**).
 
 > `backend/.env` holds your passwords and keys. It is in `.gitignore`: **never** upload it to GitHub, and never paste real values into `.env.example`.
@@ -162,17 +162,34 @@ The website already tells search engines what it is: the title, description, the
 The owner of the website does these steps once, with their own Google account:
 
 1. Open [Google Search Console](https://search.google.com/search-console) → **Add property** → **URL prefix** →
-   `https://power-utility-website.onrender.com/`.
+   `https://sparkility.com/`.
 2. Verify that the website is yours. Done on 29 Nov 2026 with both methods: the **HTML tag**
    (`google-site-verification` line in `frontend/index.html`) and the **HTML file**
    (`frontend/public/googlee2f1223f698aa54d.html`). Keep both, or Google loses the proof.
    For a new property, replace them with the new code / file, merge into `main`, wait for Render, then press **Verify**.
 3. **Sitemaps** → type `sitemap.xml` → **Submit**.
-4. **URL inspection** → paste `https://power-utility-website.onrender.com/` → **Request indexing**.
+4. **URL inspection** → paste `https://sparkility.com/` → **Request indexing**.
 
 Google usually shows a new site after a few days to a few weeks. Links to the website (the GitHub README,
-portfolio, LinkedIn) help it find Sparkility sooner. With an own domain later (for example `sparkility.app`), change
-the address in `index.html`, `robots.txt` and `sitemap.xml`, and add the new domain as a new property.
+portfolio, LinkedIn) help it find Sparkility sooner. The old property for `power-utility-website.onrender.com`
+can stay in Search Console; the canonical line in `index.html` tells Google that `sparkility.com` is the main address.
+
+### The own domain: sparkility.com
+
+The domain was bought on 29 Nov 2026 through Vercel (team "PUMS"), which also holds its DNS records.
+The website itself still runs on Render. How the pieces fit:
+
+1. **Render** → service `power-utility-website` → **Settings** → **Custom Domains** → **Add** `sparkility.com`.
+   Render adds `www.sparkility.com` too and sends it to `sparkility.com`.
+2. **Vercel** → **Domains** → `sparkility.com` → DNS records (the values Render shows):
+   `A` record for the root (`@`) → `216.24.57.1`, and `CNAME` for `www` → `power-utility-website.onrender.com`.
+3. Back in Render press **Verify**. Render then makes the HTTPS certificate by itself (a few minutes).
+4. **Render** → service `power-utility-api` → **Environment**: `CLIENT_URL` must list
+   `https://sparkility.com,https://www.sparkility.com` as well as the old Render address (comma-separated, no spaces),
+   or the browser blocks the API calls (CORS). Set `APP_URL=https://sparkility.com` so the email buttons use the new address.
+5. The old address `https://power-utility-website.onrender.com` keeps working, so old links do not break.
+
+Renewal: about 12 USD a year, auto-renew on the PUMS team in Vercel (turn it off there to stop it).
 
 ---
 

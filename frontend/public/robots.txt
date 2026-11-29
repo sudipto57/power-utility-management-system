@@ -6,4 +6,4 @@ Allow: /
 Disallow: /admin
 Disallow: /my
 
-Sitemap: https://power-utility-website.onrender.com/sitemap.xml
+Sitemap: https://sparkility.com/sitemap.xml

@@ -6,6 +6,11 @@ What changed in Sparkility, newest first. Dates are 2026. The format follows
 ## 29 Nov
 
 ### Added
+- The Sparkility admin logo (yellow bolt) as the admins' picture in the top bar
+  (`frontend/public/brand/sparkility-admin-logo.jpg`); customers keep their initials.
+- The new one-minute demo video (*Watch demo* on the first page), recorded with the 29 Nov changes.
+- Google search: a clear title and description, a plain-text copy of the first page for search engines,
+  `robots.txt`, `sitemap.xml` and a slot for the Google Search Console code (`frontend/index.html`).
 - Login lock for customers: after 3 wrong passwords within 2 minutes the next login needs a 4-digit
   code from the email (no way around it; the code or a password reset ends the lock).
 - Crop window for profile pictures (drag + zoom), and a 2 MB limit for the chosen file.
@@ -13,6 +18,7 @@ What changed in Sparkility, newest first. Dates are 2026. The format follows
 - **← Back tip** in the energy-saving tips.
 
 ### Changed
+- `/` shows the public first page itself instead of jumping to `/login` (logged-in people still go to their home page).
 - Customers log in with the password only (no code at every login).
 - The Support form sends a problem straight away as Open with a ticket number (no email code).
   `POST /api/support/:id/verify` and `/resend` are gone.

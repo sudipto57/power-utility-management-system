@@ -25,7 +25,7 @@ The top of the first page shows a **live clock** (today's date and the time). Sc
 - **Support** (also in the top menu and under Explore at the bottom): anybody can describe a problem and attach one photo or PDF (2 MB). Press **Send my problem** and the problem goes straight to the office (no email code) (`pums.admins@gmail.com` and the admin **Support** page) with a ticket number like SUP-2026-001. When the office solves it, the reply arrives by email.
 
 - **Bill estimator**: pick Residential / Commercial and Single / Three Phase, type the units (or use the slider). The estimate comes from the database bill function, slab by slab.
-- **▶ Watch demo** (next to *Explore services* and in *How it works*): a one-minute video tour of the website.
+- **▶ Watch demo** (next to *Explore services* and in *How it works*): a one-minute video tour of the website (updated 29 Nov 2026: password-only customer login, energy tips, dashboard Refresh).
 - **Light / dark mode**: press the round **moon** button in the top bar (a **sun** in dark mode) to switch the whole website. The choice is remembered on this computer. Printed bills always stay light.
 
 All money is shown in Bangladeshi Taka, for example **৳2,095.80**; big totals use lakh and crore (৳2.65 lakh).
@@ -44,6 +44,7 @@ Four live numbers (customers, active services, unpaid bills, open complaints), a
 On every page (Admin and Customer):
 
 - The greeting and the dashboard banner follow the clock: morning, afternoon, evening (sunset) and night (moon and stars).
+- The round picture in the top bar (computers and tablets): admins see the **Sparkility admin logo** (a yellow bolt), customers see their initials.
 - The **bell** in the top bar: admins see what needs attention (online payments to confirm, readings customers sent, overdue bills, new complaints, profile changes). Customers see their **inbox**: new bills, due reminders, payments confirmed or not received, readings accepted or not, office replies, power notices and profile answers. Unread messages have an orange dot; opening one marks it read, **Mark all as read** clears the count. The browser tab shows the unread count, e.g. *(2) My Bills*.
 - The thin **News** strip at the top scrolls announcements. Edit them in `frontend/src/components/layout/announcements.js`. The **X** hides it.
 

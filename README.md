@@ -18,7 +18,7 @@ Customers log in to see their own bills, pay, and send service requests.
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Supabase-4169E1?logo=postgresql&logoColor=white)
 [![License: ISC](https://img.shields.io/badge/License-ISC-blue.svg)](LICENSE)
 
-[Live demo](https://power-utility-website.onrender.com) · [Documentation](docs/README.md) · [API reference](docs/03_api_reference.md) · [Database design](docs/02_database_design.md)
+[Sparkility live website](https://power-utility-website.onrender.com/) · [Documentation](docs/README.md) · [API reference](docs/03_api_reference.md) · [Database design](docs/02_database_design.md)
 
 </div>
 

@@ -6,12 +6,6 @@ import useNow from '../../hooks/useNow';
 import { dayPartFor } from '../../utils/time';
 import { firstName, initials } from '../../utils/format';
 
-// Role chip colours (same as the login page switch; deep shades behind the white initials)
-const ROLE_STYLE = {
-  admin: 'from-indigo-600 via-violet-600 to-fuchsia-600',
-  customer: 'from-ember via-flame to-dusk',
-};
-
 /**
  * Top bar: menu button (phones), greeting, live clock, notifications, user chip and logout.
  * Greeting on two lines: "Good afternoon," then the name (admins: the full name, customers: the first name).
@@ -21,7 +15,6 @@ export default function Topbar({ user, notifications, onMenu, onLogout }) {
   const now = useNow(60000); // the greeting changes by itself (at 5 AM, 12 PM, 5 PM and 9 PM)
   const greeting = dayPartFor(now.getHours());
   const name = user?.role === 'admin' ? user?.full_name : firstName(user?.full_name);
-  const gradient = ROLE_STYLE[user?.role] || ROLE_STYLE.customer;
 
   return (
     <header className="sticky top-0 z-20 border-b border-sand-200/70 bg-white/75 backdrop-blur-lg print:hidden">
@@ -57,11 +50,20 @@ export default function Topbar({ user, notifications, onMenu, onLogout }) {
         <NotificationBell {...notifications} />
         {/* User chip (hidden on phones: the greeting already shows the name) */}
         <div className="hidden items-center gap-3 rounded-full bg-white py-1 pl-1 pr-3 shadow-sm ring-1 ring-sand-200 sm:flex">
-          <span
-            className={`flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br ${gradient} text-xs font-extrabold text-white shadow-md`}
-          >
-            {initials(user?.full_name)}
-          </span>
+          {/* Admins: the Sparkility admin logo. Customers: their initials. */}
+          {user?.role === 'admin' ? (
+            <img
+              src="/brand/sparkility-admin-logo.jpg"
+              alt="Sparkility admin logo"
+              className="h-8 w-8 rounded-full object-cover shadow-md"
+            />
+          ) : (
+            <span
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-ember via-flame to-dusk text-xs font-extrabold text-white shadow-md"
+            >
+              {initials(user?.full_name)}
+            </span>
+          )}
           <div className="leading-tight">
             <p className="text-xs font-extrabold text-sand-800">{user?.full_name}</p>
             <p className="text-[11px] font-bold capitalize text-sand-500">{user?.role}</p>

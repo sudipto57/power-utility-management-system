@@ -1,0 +1,9 @@
+# Sparkility - rules for search engines (Google, Bing ...)
+# Everyone may read the public first page. The admin and customer pages need a login,
+# so search engines skip them.
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /my
+
+Sitemap: https://power-utility-website.onrender.com/sitemap.xml

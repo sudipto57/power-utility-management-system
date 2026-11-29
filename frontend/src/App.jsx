@@ -48,18 +48,22 @@ const MyUsage = lazy(() => import('./pages/customer/MyUsage'));
 const MyPayments = lazy(() => import('./pages/customer/MyPayments'));
 const MyReceipt = lazy(() => import('./pages/customer/MyReceipt'));
 
-/** "/" sends people to the right place. */
-function HomeRedirect() {
+/**
+ * "/" is the public first page (the same page as /login), so Google can find it without a redirect.
+ * Logged-in people go straight to their own home page.
+ */
+function HomePage() {
   const { user, checking } = useAuth();
   if (checking) return <PageLoader />;
-  return <Navigate to={user ? homePathFor(user) : '/login'} replace />;
+  if (user) return <Navigate to={homePathFor(user)} replace />;
+  return <Login />;
 }
 
 // Every page of the website in one place
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<HomeRedirect />} />
+      <Route path="/" element={<HomePage />} />
       <Route path="/login" element={<Login />} />
 
       {/* ---------- Admin ---------- */}

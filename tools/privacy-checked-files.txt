@@ -46,8 +46,6 @@ ac98c21e8a0d155f8aec400db1af1fc6cd6bca3c  docs/data-collection/survey-images/sur
 2492dc86a72debc0cb7ffad88c149e0beb8c224c  docs/data-collection/survey-images/survey_09_usage_v2.png
 be5d8935659132b0507af223145a021099b0687d  docs/data-collection/survey-images/survey_10_step5.png
 06c330401affd7895dc53fd1c81f4712d168d1ba  docs/data-collection/survey-images/survey_11_problems.png
-c6c17aea43f719cf6cfa8820351a3a2fb0233c41  frontend/public/videos/demo-poster.jpg
-5bc206aac78bf32e10cf83d5bacf1c7c611c1b6b  frontend/public/videos/demo.mp4
 29b7aa3f6480cc79ded4ef6937910f6aa8cb1e38  frontend/public/videos/hero-loop.webm
 f9134c61784f8445671f8069e81909d3150828e6  frontend/public/videos/hero-poster.jpg
 9720c9ba68d7c27a798637b71c2ef30155e3f99f  docs/screenshots/01_home.jpg
@@ -91,3 +89,6 @@ d6295b15ac9a0c69a76f0d477fd0f1c436d247f2  docs/screenshots/47_my_request_details
 850b22ade2c23e199a85c64086a1f996ee8ab095  docs/screenshots/48_feedback.jpg
 53764312a31383c642e70b68b93c1a18842cb215  docs/screenshots/49_my_usage.jpg
 2c61dec6e2b38bb7e99981d4ffcce3f79cb19515  docs/screenshots/50_my_payments.jpg
+b24a9e336b49ab6d1a5b3ca25ff625dab7e3f48c  frontend/public/videos/demo.mp4
+fc8aa18285d40e260053f64fee3119479a67f006  frontend/public/videos/demo-poster.jpg
+9075778866c5de98d359cc052a8f5e92bdb0f2d7  frontend/public/brand/sparkility-admin-logo.jpg

@@ -9,6 +9,8 @@ import useAuth from '../hooks/useAuth';
 import useNotifications from '../hooks/useNotifications';
 
 const SITE_NAME = 'Sparkility';
+// The full title from index.html (the one Google shows), put back after logging out
+const HOME_TITLE = document.title;
 
 // The page files of each portal (Vite makes one small file per page, the same ones App.jsx loads).
 // Loading them early, while nothing else happens, makes the next click open a page at once.
@@ -61,7 +63,7 @@ export default function AppLayout({ menu, roleLabel, role }) {
   // Put the normal title back after logging out
   useEffect(() => {
     return () => {
-      document.title = SITE_NAME;
+      document.title = HOME_TITLE;
     };
   }, []);
 

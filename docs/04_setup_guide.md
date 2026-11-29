@@ -152,6 +152,29 @@ cd frontend && npm run dev
 
 ---
 
+## Get Sparkility on Google
+
+The website already tells search engines what it is: the title, description, the Search Console slot and the
+"WebSite" name are in `frontend/index.html`, a plain-text copy of the first page sits inside `<div id="root">`
+(read by search engines before React starts), and `frontend/public/robots.txt` + `sitemap.xml` list the public page.
+`/` is the public first page (no redirect); `/admin` and `/my` need a login and are skipped by search engines.
+
+The owner of the website does these steps once, with their own Google account:
+
+1. Open [Google Search Console](https://search.google.com/search-console) → **Add property** → **URL prefix** →
+   `https://power-utility-website.onrender.com/`.
+2. Choose **HTML tag**, copy only the code inside `content="..."`, paste it into the
+   `google-site-verification` line in `frontend/index.html`, remove the comment marks around that line,
+   merge into `main`, wait for Render to finish, then press **Verify**.
+3. **Sitemaps** → type `sitemap.xml` → **Submit**.
+4. **URL inspection** → paste `https://power-utility-website.onrender.com/` → **Request indexing**.
+
+Google usually shows a new site after a few days to a few weeks. Links to the website (the GitHub README,
+portfolio, LinkedIn) help it find Sparkility sooner. With an own domain later (for example `sparkility.app`), change
+the address in `index.html`, `robots.txt` and `sitemap.xml`, and add the new domain as a new property.
+
+---
+
 ## Troubleshooting
 
 | You see | Why | Fix |

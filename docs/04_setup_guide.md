@@ -163,9 +163,10 @@ The owner of the website does these steps once, with their own Google account:
 
 1. Open [Google Search Console](https://search.google.com/search-console) → **Add property** → **URL prefix** →
    `https://power-utility-website.onrender.com/`.
-2. Choose **HTML tag**, copy only the code inside `content="..."`, paste it into the
-   `google-site-verification` line in `frontend/index.html`, remove the comment marks around that line,
-   merge into `main`, wait for Render to finish, then press **Verify**.
+2. Verify that the website is yours. Done on 29 Nov 2026 with both methods: the **HTML tag**
+   (`google-site-verification` line in `frontend/index.html`) and the **HTML file**
+   (`frontend/public/googlee2f1223f698aa54d.html`). Keep both, or Google loses the proof.
+   For a new property, replace them with the new code / file, merge into `main`, wait for Render, then press **Verify**.
 3. **Sitemaps** → type `sitemap.xml` → **Submit**.
 4. **URL inspection** → paste `https://power-utility-website.onrender.com/` → **Request indexing**.
 

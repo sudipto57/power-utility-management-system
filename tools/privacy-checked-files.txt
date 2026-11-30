@@ -20,15 +20,20 @@ b1ac9b1b5b124e1f9819499ec3e0a67bf271947a  Project Documents/Electricity Survey/S
 ac98c21e8a0d155f8aec400db1af1fc6cd6bca3c  Project Documents/Electricity Survey/Survey pictures/survey_09_usage_estimate.png
 be5d8935659132b0507af223145a021099b0687d  Project Documents/Electricity Survey/Survey pictures/survey_10_step5.png
 06c330401affd7895dc53fd1c81f4712d168d1ba  Project Documents/Electricity Survey/Survey pictures/survey_11_problems.png
-15440bd249f0bc5acb9604cb361c8d00d0328cf1  Project Documents/How to Publish the Power Utility Website.docx
-09cb44c24bbc28bf557dbeafd608e8d2a0da2142  Project Documents/How to Publish the Power Utility Website.pdf
-01d119763d75bf03af99f6aa43e38b970fb85daf  Project Documents/Power Utility Management System - Viva Questions [1].pdf
 e0e52b40c133a0da6ac8aee4145bd9f81600d483  Project Documents/Project - Blueprint & Roadmap.docx
 34b168f447ccdd07a4e1cfabb33a1854e7adada2  Project Documents/Project - Blueprint & Roadmap.pdf
 8232ae1b451e61bb1f2e2954d400caffd9e5ba7e  Project Documents/Project - Blueprint Summary (2026-11-04).pdf
+f9077a2aaea978d6ea06e3bcd33aadce0937286e  Project Documents/Project - Code Map.pdf
+8d8bdec12566a15b76424d98b556a2a4cdee0748  Project Documents/Project - Colour Palette UI.pdf
+15440bd249f0bc5acb9604cb361c8d00d0328cf1  Project Documents/Project - Publish Website.docx
+09cb44c24bbc28bf557dbeafd608e8d2a0da2142  Project Documents/Project - Publish Website.pdf
 275abf4aaf18aac61b5c02282061811a7326be5d  Project Documents/Project - Tech Stack Setup Guide.docx
 7b468617d7a3fb03175e7029a0c69a2bc284d6c8  Project Documents/Project - Tech Stack Setup Guide.pdf
-083f4776469bc77a48d00d87aad7d7bf38d57a41  Project Documents/Project's Logo/Power Utility Email Logo.jpeg
+9741746961eb19c59fc98281855331061c639d15  Project Documents/Project's Academic Checkpoints/Project - Learning Technology Roadmap.docx
+c93ece8eebd99dc4a8de5d2d518e241415126edf  Project Documents/Project's Academic Checkpoints/Project - Learning Technology Roadmap.pdf
+01d119763d75bf03af99f6aa43e38b970fb85daf  Project Documents/Project's Academic Checkpoints/Viva Questions [1].pdf
+8ed6d139e48490ce4e6095616df81fc54234055d  Project Documents/Project's Academic Checkpoints/Viva Questions [2].pdf
+083f4776469bc77a48d00d87aad7d7bf38d57a41  Project Documents/Project's Logo/Power Utility Logo.jpeg
 23d5a1b85f5fbebeb2df2c0d3fde26de209f43fe  docs/data-collection/Survey_Sample_Data_200.xlsx
 ecd834df80c9d1bddf33a2c17d38b65f721de8c0  docs/data-collection/survey-images/survey_00_header.png
 988beb8817288a727d8bc191fc981fca3362bea2  docs/data-collection/survey-images/survey_01_welcome.png
@@ -46,8 +51,6 @@ ac98c21e8a0d155f8aec400db1af1fc6cd6bca3c  docs/data-collection/survey-images/sur
 2492dc86a72debc0cb7ffad88c149e0beb8c224c  docs/data-collection/survey-images/survey_09_usage_v2.png
 be5d8935659132b0507af223145a021099b0687d  docs/data-collection/survey-images/survey_10_step5.png
 06c330401affd7895dc53fd1c81f4712d168d1ba  docs/data-collection/survey-images/survey_11_problems.png
-29b7aa3f6480cc79ded4ef6937910f6aa8cb1e38  frontend/public/videos/hero-loop.webm
-f9134c61784f8445671f8069e81909d3150828e6  frontend/public/videos/hero-poster.jpg
 9720c9ba68d7c27a798637b71c2ef30155e3f99f  docs/screenshots/01_home.jpg
 769663bfdc5d49e611c3672c263ca1a0c7509fd7  docs/screenshots/02_login.jpg
 357ffd37b11b0f5ef8fbdc255ebbf9356a362f6d  docs/screenshots/03_not_found.jpg
@@ -89,13 +92,14 @@ d6295b15ac9a0c69a76f0d477fd0f1c436d247f2  docs/screenshots/47_my_request_details
 850b22ade2c23e199a85c64086a1f996ee8ab095  docs/screenshots/48_feedback.jpg
 53764312a31383c642e70b68b93c1a18842cb215  docs/screenshots/49_my_usage.jpg
 2c61dec6e2b38bb7e99981d4ffcce3f79cb19515  docs/screenshots/50_my_payments.jpg
-b24a9e336b49ab6d1a5b3ca25ff625dab7e3f48c  frontend/public/videos/demo.mp4
-fc8aa18285d40e260053f64fee3119479a67f006  frontend/public/videos/demo-poster.jpg
 9075778866c5de98d359cc052a8f5e92bdb0f2d7  frontend/public/brand/sparkility-admin-logo.jpg
-045b96c250d1de333747fcea3899800b3ced8414  frontend/public/videos/hero-poster.jpg
 e37a74404e0adc8659cce8591828ec04c8593ba7  frontend/public/favicon.ico
-ac2d3f1bbdfd06fe849196bad3e0539fadab0177  frontend/public/icons/icon-48.png
-4967bb7b380295a2f51c334b36849b174004635d  frontend/public/icons/icon-96.png
-1f8a74e83a6479d536c743e7cd2b1ad332b8bddb  frontend/public/icons/icon-192.png
-e9de5223af0279b55e248c60c825934a758065cf  frontend/public/icons/icon-512.png
 e299aca1b3c7bfdf8f3bb6e019eeec1e4b53d327  frontend/public/icons/apple-touch-icon.png
+1f8a74e83a6479d536c743e7cd2b1ad332b8bddb  frontend/public/icons/icon-192.png
+ac2d3f1bbdfd06fe849196bad3e0539fadab0177  frontend/public/icons/icon-48.png
+e9de5223af0279b55e248c60c825934a758065cf  frontend/public/icons/icon-512.png
+4967bb7b380295a2f51c334b36849b174004635d  frontend/public/icons/icon-96.png
+fc8aa18285d40e260053f64fee3119479a67f006  frontend/public/videos/demo-poster.jpg
+b24a9e336b49ab6d1a5b3ca25ff625dab7e3f48c  frontend/public/videos/demo.mp4
+29b7aa3f6480cc79ded4ef6937910f6aa8cb1e38  frontend/public/videos/hero-loop.webm
+045b96c250d1de333747fcea3899800b3ced8414  frontend/public/videos/hero-poster.jpg

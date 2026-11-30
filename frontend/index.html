@@ -2,22 +2,28 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Browser-tab icon, also the small picture Google shows next to the site name.
+         Made from the Sparkility logo (dark square). Google needs a square icon of 48 px or more. -->
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/icons/icon-48.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/icons/icon-96.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- Colour of the browser bar on phones (deep sunrise orange) -->
     <meta name="theme-color" content="#c2410c" />
 
     <!-- ===== Google search (see docs/04_setup_guide.md, "Get Sparkility on Google") =====
          The title and description are what Google shows in its results.
-         The website's own address is https://sparkility.com/ (bought 29 Nov 2026). It is in the 4 lines
-         below and in public/robots.txt and public/sitemap.xml. The old Render address
-         power-utility-website.onrender.com still works; the canonical line tells Google to show sparkility.com. -->
-    <title>Sparkility – Electricity billing and customer portal</title>
+         The website's own address is https://sparkility.com/. The old Render address
+         power-utility-website.onrender.com still works; use the own domain in search metadata and the sitemap. -->
+    <title>Sparkility - Electricity Billing System</title>
     <meta
       name="description"
-      content="Sparkility is an online electricity billing and customer portal. Customers see their bills, meter readings and payments and report outages; staff manage customers, meters, readings, bills and complaints in one place."
+      content="Sparkility puts your power in your hands. Check usage, Pay bills and Get help in seconds. So the lights stay on and life keeps running."
     />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://sparkility.com/" />
     <!-- Google Search Console: proves to Google that this website is ours (HTML tag method).
          The same proof also lives in public/googlee2f1223f698aa54d.html (HTML file method). Keep both. -->
@@ -25,21 +31,37 @@
 
     <!-- Preview card when the link is shared (WhatsApp, Facebook, LinkedIn ...) -->
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Sparkility" />
-    <meta property="og:title" content="Sparkility – Electricity billing and customer portal" />
-    <meta property="og:description" content="See your electricity bills, meter readings and payments online, and report outages and complaints." />
+    <meta property="og:site_name" content="Sparkility.com" />
+    <meta property="og:title" content="Sparkility - Electricity Billing System" />
+    <meta property="og:description" content="Sparkility puts your power in your hands. Check usage, Pay bills and Get help in seconds. So the lights stay on and life keeps running." />
+    <meta property="og:image" content="https://sparkility.com/icons/icon-512.png" />
     <meta property="og:url" content="https://sparkility.com/" />
-    <!-- Tells Google the name of the website, so a search for "Sparkility" shows this name -->
+    <!-- Tells Google the name of the website ("site name"), shown above the title in its results
+         instead of the host's name. alternateName = other names Google may use. -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebSite",
-        "name": "Sparkility",
+        "name": "Sparkility.com",
+        "alternateName": ["Sparkility"],
         "url": "https://sparkility.com/",
-        "description": "Online electricity billing and customer portal: bills, meter readings, payments and service requests."
+        "description": "Sparkility puts your power in your hands. Check usage, Pay bills and Get help in seconds. So the lights stay on and life keeps running."
+      }
+    </script>
+    <!-- The organisation behind the website and its logo (Google may use the logo in its results) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "Sparkility.com",
+        "url": "https://sparkility.com/",
+        "logo": "https://sparkility.com/icons/icon-512.png"
       }
     </script>
 
+    <!-- Speed: start loading the first picture of the background video right away (tablets and computers
+         only, the same rule as showVideo in src/pages/auth/Login.jsx), not only after the app has started. -->
+    <link rel="preload" as="image" href="/videos/hero-poster.jpg" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@700;800&display=swap" rel="stylesheet" />
@@ -86,7 +108,11 @@
         <p class="tagline">Keep the lights on. Keep the bills right.</p>
         <h2>Your electricity account, simple, clear and online</h2>
         <p>
-          Sparkility is an online electricity billing and customer portal for a power utility company. Customers check
+          Sparkility puts your power in your hands. Check usage, Pay bills and Get help in seconds. So the lights stay on
+          and life keeps running.
+        </p>
+        <p>
+          Sparkility is an online electricity billing system for a power utility company. Customers check
           their monthly bills, meter readings and payments and send service requests. Staff manage customers, connections,
           meters, readings, bills and complaints in one place.
         </p>

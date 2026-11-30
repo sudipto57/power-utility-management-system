@@ -48,6 +48,8 @@ src/
 └── index.css     Tailwind + "Warm Sunrise" colours (sand greys, deep ember/flame/dusk) + animations (fade-up, scale-in, shimmer, flow ...) + dark mode colours
 
 public/videos/   hero-loop.webm (first-page background) + demo.mp4 ("Watch demo"), each with a poster .jpg
+public/icons/    browser-tab and Google icons (48, 96, 192, 512 px + Apple touch icon), made from the Sparkility logo;
+                 favicon.ico and site.webmanifest sit next to them in public/
 ```
 
 Every page handles three states: **loading** (skeletons), **empty** (friendly message) and **error** (message + "Try again").

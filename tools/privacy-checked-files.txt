@@ -92,3 +92,10 @@ d6295b15ac9a0c69a76f0d477fd0f1c436d247f2  docs/screenshots/47_my_request_details
 b24a9e336b49ab6d1a5b3ca25ff625dab7e3f48c  frontend/public/videos/demo.mp4
 fc8aa18285d40e260053f64fee3119479a67f006  frontend/public/videos/demo-poster.jpg
 9075778866c5de98d359cc052a8f5e92bdb0f2d7  frontend/public/brand/sparkility-admin-logo.jpg
+045b96c250d1de333747fcea3899800b3ced8414  frontend/public/videos/hero-poster.jpg
+e37a74404e0adc8659cce8591828ec04c8593ba7  frontend/public/favicon.ico
+ac2d3f1bbdfd06fe849196bad3e0539fadab0177  frontend/public/icons/icon-48.png
+4967bb7b380295a2f51c334b36849b174004635d  frontend/public/icons/icon-96.png
+1f8a74e83a6479d536c743e7cd2b1ad332b8bddb  frontend/public/icons/icon-192.png
+e9de5223af0279b55e248c60c825934a758065cf  frontend/public/icons/icon-512.png
+e299aca1b3c7bfdf8f3bb6e019eeec1e4b53d327  frontend/public/icons/apple-touch-icon.png

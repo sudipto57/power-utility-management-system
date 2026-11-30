@@ -1,6 +1,6 @@
 # 5. User guide
 
-How to use each feature. Screenshots are in `docs/screenshots/` (taken on 28 Nov 2026 with the made-up sample data).
+How to use each feature. Screenshots are in `docs/screenshots/` (taken on 30 Nov 2026: the first page and login from the live site, every logged-in page from a local copy with the made-up sample data).
 
 ## Logging in (features 1, 2)
 

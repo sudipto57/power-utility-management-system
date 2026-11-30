@@ -51,8 +51,8 @@ ac98c21e8a0d155f8aec400db1af1fc6cd6bca3c  docs/data-collection/survey-images/sur
 2492dc86a72debc0cb7ffad88c149e0beb8c224c  docs/data-collection/survey-images/survey_09_usage_v2.png
 be5d8935659132b0507af223145a021099b0687d  docs/data-collection/survey-images/survey_10_step5.png
 06c330401affd7895dc53fd1c81f4712d168d1ba  docs/data-collection/survey-images/survey_11_problems.png
-9720c9ba68d7c27a798637b71c2ef30155e3f99f  docs/screenshots/01_home.jpg
-769663bfdc5d49e611c3672c263ca1a0c7509fd7  docs/screenshots/02_login.jpg
+11755a74016fef9ff503c15ac594d7c1b158dbf7  docs/screenshots/01_home.jpg
+1e7b819d9d2d5c70cf17a36cb74719c87df06308  docs/screenshots/02_login.jpg
 a31b40277506d90833a55642b59acdec85f6fa80  docs/screenshots/03_not_found.jpg
 50c57f20a49131e9ee466aa101cbdbe3e6bb6dc3  docs/screenshots/10_admin_dashboard.jpg
 5ab750bfd6909150cd427a94fe6059412ca12ed2  docs/screenshots/11_customers.jpg

@@ -103,3 +103,6 @@ fc8aa18285d40e260053f64fee3119479a67f006  frontend/public/videos/demo-poster.jpg
 b24a9e336b49ab6d1a5b3ca25ff625dab7e3f48c  frontend/public/videos/demo.mp4
 29b7aa3f6480cc79ded4ef6937910f6aa8cb1e38  frontend/public/videos/hero-loop.webm
 045b96c250d1de333747fcea3899800b3ced8414  frontend/public/videos/hero-poster.jpg
+0bb46c3882208e6e6e1ba561d4c50122c67b34af  Project Documents/Project - Blueprint & Roadmap.docx
+b97a66d901ccb2290a2659cdb31e8533ae354ef9  Project Documents/Project - Blueprint Summary (2026-11-04).pdf
+6c53936c26d01cef3135a6be3d51bfabc2dade87  Project Documents/Project - Code Map.pdf

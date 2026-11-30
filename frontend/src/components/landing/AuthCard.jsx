@@ -15,12 +15,10 @@ import { homePathFor } from '../../utils/routes';
 const THEME = {
   customer: {
     gradient: 'from-ember via-flame to-dusk',
-    shadow: 'shadow-orange-200',
     soft: 'bg-orange-50 text-orange-600',
   },
   admin: {
     gradient: 'from-indigo-600 via-violet-600 to-fuchsia-600',
-    shadow: 'shadow-violet-200',
     soft: 'bg-violet-50 text-violet-600',
   },
 };
@@ -179,7 +177,7 @@ export default function AuthCard({ role, mode, onRoleChange, onModeChange }) {
   const emailError = emailTouched && signupForm.email.trim() ? emailProblem(signupForm.email) : null;
 
   return (
-    <div className={`relative overflow-hidden rounded-3xl bg-white shadow-2xl ${theme.shadow} ring-1 ring-sand-200/70`}>
+    <div className={`relative overflow-hidden rounded-3xl bg-white shadow-xl ring-1 ring-sand-200/70`}>
       {/* Coloured strip on top (changes with the role) */}
       <div className={`h-1.5 bg-gradient-to-r ${theme.gradient} bg-[length:200%_100%] animate-gradient`} />
 
@@ -214,7 +212,7 @@ export default function AuthCard({ role, mode, onRoleChange, onModeChange }) {
         {/* ---------- Heading ---------- */}
         <div key={`${role}-${mode}`} className="mt-6 animate-fade-up">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${theme.soft}`}
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${theme.soft}`}
           >
             <Icon name={role === 'admin' ? 'shield' : 'bolt'} className="h-3.5 w-3.5" />
             {role === 'admin'

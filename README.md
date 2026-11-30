@@ -140,7 +140,7 @@ npm run dev               # http://localhost:5173
 | Role | Username | Password |
 | --- | --- | --- |
 | Admin (Admin tab) | `PUMSadmin` | the staff password you set in step 2 |
-| Customer (Customer tab) | `sumaiya.khanam` | `customer123`, then the 4-digit code (printed in the API terminal when no email key is set) |
+| Customer (Customer tab) | `sumaiya.khanam` | `customer123` (no code needed; only after 3 wrong passwords in 2 minutes is a 4-digit email code asked, printed in the API terminal when no email key is set) |
 
 The full beginner guide, with a troubleshooting table, is [docs/04_setup_guide.md](docs/04_setup_guide.md).
 
@@ -170,7 +170,7 @@ power-utility-management-system/
 | Suite | Command | What it covers |
 | --- | --- | --- |
 | API rules (unit) | `cd backend && npm test` | Input rules: emails, usernames, passwords, phone numbers per country, dates, ids |
-| API + database (integration) | `cd backend && npm run test:integration` | Login and 4-digit codes, role checks, a customer seeing only their own bills, and the full flow customer → connection → reading → bill → paid → unpaid; the bill formula, payment trigger, reading rule and activity log in PostgreSQL |
+| API + database (integration) | `cd backend && npm run test:integration` | Customer login without a code, the login lock and its 4-digit code, the Support form, role checks, a customer seeing only their own bills, and the full flow customer → connection → reading → bill → paid → unpaid; the bill formula, payment trigger, reading rule and activity log in PostgreSQL |
 | Website helpers (unit) | `cd frontend && npm test` | Taka and lakh/crore formatting, dates, names, the sign-up rules shown while typing |
 
 The integration tests write to the database, so they **only run on a database whose name ends with `_test`** (for example `power_utility_test`). They skip themselves on any other database, so they can never touch Supabase or the live site. How to make a test database: [docs/06_testing_report.md](docs/06_testing_report.md#automated-tests).
@@ -192,7 +192,7 @@ cd backend  && npm test && npm run db:test
 node tools/privacy-check.mjs
 ```
 
-The Postman collection (146 requests, 258 checks) also passes against the API. Details: [docs/06_testing_report.md](docs/06_testing_report.md).
+The Postman collection (154 requests, 277 checks) tests the whole API. The results of each full run are in [docs/06_testing_report.md](docs/06_testing_report.md).
 
 ## Privacy and security
 

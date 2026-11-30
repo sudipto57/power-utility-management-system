@@ -93,7 +93,7 @@ export default function FeedbackForm({ name = '', email = '' }) {
       </Field>
 
       <Field label="Your feedback" required hint="What works well, what is hard to use, or an idea for later.">
-        <Textarea value={form.message} onChange={set('message')} maxLength={2000} placeholder="Tell us what you think..." />
+        <Textarea value={form.message} onChange={set('message')} maxLength={2000} placeholder="Tell us what you think" />
       </Field>
 
       <div className="grid gap-4 sm:grid-cols-2">

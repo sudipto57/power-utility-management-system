@@ -3258,3 +3258,4 @@ JOIN users u ON u.username = v.username;
 
 -- Activity log on again (see the top of this file)
 SELECT set_config('app.skip_audit', 'off', false);
+

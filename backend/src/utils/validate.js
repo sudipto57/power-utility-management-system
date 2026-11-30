@@ -45,10 +45,6 @@ export function requireUuid(value, label = 'id') {
   return text;
 }
 
-export function isUuid(value) {
-  return typeof value === 'string' && UUID_RE.test(value);
-}
-
 export function requireDate(value, label) {
   const text = clean(value);
   if (!text || !DATE_RE.test(text) || !isRealDate(text)) {

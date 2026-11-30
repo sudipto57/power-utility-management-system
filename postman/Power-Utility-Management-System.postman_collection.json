@@ -6024,7 +6024,7 @@
                 "support"
               ]
             },
-            "description": "Saved as Unverified and a 4-digit code is emailed (printed in the backend terminal on your computer). Type it in the next request.",
+            "description": "Saved as Open at once with a ticket number SUP-2026-### (no email code since 29 Nov 2026). The problem is emailed to the office (printed in the backend terminal when no email key is set) and a copy goes to the sender.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Postman Tester\",\n  \"email\": \"postman.support@example.com\",\n  \"category\": \"Billing\",\n  \"subject\": \"Bill looks too high\",\n  \"message\": \"My bill for October is much higher than usual, please check it.\",\n  \"attachment\": {\n    \"name\": \"photo.png\",\n    \"type\": \"image/png\",\n    \"data\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4/58BAAT/Af9W7d0AAAAASUVORK5CYII=\"\n  }\n}"

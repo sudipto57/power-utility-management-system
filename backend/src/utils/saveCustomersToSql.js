@@ -5,7 +5,7 @@
 // is a real person. They are saved in the live database first. This file then copies those
 // customers, their logins and their meters into database/private/website_customers.sql.
 // That folder is in .gitignore, so real names, phones, emails and password hashes never go
-// to GitHub (users' privacy, 26 Nov 2026). Run that file after 13 to bring them back.
+// to GitHub (users' privacy, 26 Nov 2026). Run that file after 14 to bring them back.
 // (Before 26 Nov 2026 they were written at the end of 04_sample_data.sql; that part is now
 // taken out of 04 automatically the next time this runs.)
 //

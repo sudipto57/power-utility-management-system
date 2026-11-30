@@ -71,12 +71,12 @@ Base URL: `http://localhost:5000/api`
 | POST | `/customers` | `full_name, phone, email, address, customer_type, status` + optional `create_login: true, username, password` | number CUST-### is generated |
 | PUT | `/customers/:id` | any of the fields above | send only what changes; the linked login is kept in sync |
 | DELETE | `/customers/:id` | | **409 `HAS_BILLS`** if the customer has bills → set status Inactive instead |
-| PUT | `/customers/:id/photo` | `{ "photo": "data:image/jpeg;base64,..." }` | profile picture (27 Nov 2026): JPG, PNG or WebP, 300 KB at most, the first bytes are checked; answer `{ photo }`. `GET /customers/:id` has `photo` (a data URL, or `null`) |
+| PUT | `/customers/:id/photo` | `{ "photo": "data:image/jpeg;base64,..." }` | profile picture (27 Nov 2026): JPG, PNG or WebP, 300 KB at most, the first bytes are checked; answer `{ photo }`. The website lets the user pick a file of up to 2 MB, then the crop window sends a 320 × 320 JPEG (about 30-80 KB) (29 Nov 2026). `GET /customers/:id` has `photo` (a data URL, or `null`) |
 | DELETE | `/customers/:id/photo` | | removes the picture (`{ photo: null }`) |
 | GET | `/customers/:id/photo` | | `{ photo }` (data URL or `null`). The list (`GET /customers`) has `photo_updated_at` (`null` = no picture), so the customer list loads only the pictures that exist (29 Nov 2026) |
 | DELETE | `/customers/:id/permanent` | `{ "confirm": "CUST-207" }` (the customer number) | **Delete permanently** (25 Nov 2026): removes the customer with the login, meters, readings, bills, payments, late fees, requests, inbox messages and their activity-log history; keeps only the number in `deleted_customers`, and the customer also leaves `database/04_sample_data.sql`. **400** if the number does not match |
-| GET | `/customers/sql-file` | | website sign-ups vs. `database/04_sample_data.sql`: `customers_in_database`, `customers_in_file`, `waiting`, `last_saved`, `computer`, `found` (file on this server), `auto_save`. On Render the numbers come from the last laptop copy (`sql_file_saves`) |
-| POST | `/customers/sql-file` | | **Save now** (laptop only): copies every customer after CUST-200 (with login and meters) into `04_sample_data.sql`; **409** on a server without the file (Render) |
+| GET | `/customers/sql-file` | | website sign-ups vs. the private copy `database/private/website_customers.sql` (git-ignored, never in GitHub): `file`, `customers_in_database`, `customers_in_file`, `waiting`, `last_saved`, `computer`, `found` (project folder on this server), `auto_save`. On Render the numbers come from the last laptop copy (`sql_file_saves`) |
+| POST | `/customers/sql-file` | | **Save now** (laptop only): copies every customer after CUST-200 (with login and meters) into `database/private/website_customers.sql` (`04_sample_data.sql` keeps only the made-up people) and answers with the same status as the GET; **409** on a server without the project folder (Render) or when `SAVE_CUSTOMERS_TO_SQL_FILE=false` |
 
 ## Connections & meters (features 6, 7, 14) - admin
 
@@ -205,7 +205,8 @@ Every query uses the customer id inside the login token, so a customer only ever
 | payment method | Cash, Bank Transfer, Mobile Banking, Cheque, Card, Other (Pay now: Mobile Banking, Card) |
 | payment status | Pending (paid online, waiting), Completed, Failed (not received), Refunded |
 | reading status | Pending (sent by the customer), Verified, Rejected |
-| notice type | Outage, Maintenance |
+| outage notice state (worked out, not stored) | Planned, Happening now, Ended |
+| support ticket status | Open, In Progress, Solved |
 | request category | Power Outage, Meter Issue, Connection Issue, Billing Inquiry, General Complaint, New Connection Request, Disconnection Request |
 | request priority | Low, Medium, High, Critical |
 | request status | Pending, In Progress, Resolved, Cancelled |

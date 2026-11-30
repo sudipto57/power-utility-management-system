@@ -20,21 +20,18 @@ export const STATS = [
 export const VISION = [
   {
     icon: 'target',
-    title: 'Our Vision',
+    title: 'Our vision',
     text: 'Reliable power for every home and business, with bills that people can understand and trust.',
-    tone: 'from-ember to-flame',
   },
   {
     icon: 'bolt',
-    title: 'Our Mission',
+    title: 'Our mission',
     text: 'Replace paper registers with one simple online system for customers, meters, bills and complaints.',
-    tone: 'from-fuchsia-600 to-pink-600',
   },
   {
     icon: 'shield',
-    title: 'Our Promise',
+    title: 'Our promise',
     text: 'Clear and safe: every bill shows its slabs and tax, every request shows its status, every role sees only its own pages.',
-    tone: 'from-sky-600 to-indigo-600',
   },
 ];
 
@@ -44,60 +41,52 @@ export const CATEGORIES = ['All', 'Customers', 'Meters', 'Billing', 'Payments', 
 // Overview / services cards (the search and chips filter these)
 export const SERVICES = [
   {
-    title: 'Customer Profiles',
+    title: 'Customer profiles',
     category: 'Customers',
     icon: 'users',
     text: 'Every customer with contact details, type (Residential or Commercial) and status in one place.',
-    tone: 'from-sky-600 to-blue-600',
   },
   {
-    title: 'Connections & Meters',
+    title: 'Connections & meters',
     category: 'Meters',
     icon: 'plug',
     text: 'Each electricity connection has its own meter number, phase type and full history.',
-    tone: 'from-violet-600 to-indigo-600',
   },
   {
-    title: 'Meter Readings',
+    title: 'Meter readings',
     category: 'Meters',
     icon: 'gauge',
     text: 'Monthly readings are checked, so a new reading can never be lower than the last one.',
-    tone: 'from-teal-600 to-emerald-600',
   },
   {
-    title: 'Slab-Based Bills',
+    title: 'Slab-based bills',
     category: 'Billing',
     icon: 'receipt',
     text: 'Bills are calculated from tariff slabs, with tax and due dates added automatically.',
-    tone: 'from-ember to-flame',
   },
   {
-    title: 'Paid / Unpaid Tracking',
+    title: 'Paid / unpaid tracking',
     category: 'Payments',
     icon: 'wallet',
     text: 'A payment updates the bill straight away: Unpaid, Partially Paid, Paid or Overdue.',
-    tone: 'from-emerald-600 to-green-600',
   },
   {
-    title: 'Requests & Complaints',
+    title: 'Requests & complaints',
     category: 'Support',
     icon: 'complaint',
     text: 'Customers report outages or meter problems and follow each request until it is resolved.',
-    tone: 'from-rose-600 to-pink-600',
   },
   {
-    title: 'Reports & Dashboard',
+    title: 'Reports & dashboard',
     category: 'Reports',
     icon: 'chart',
     text: 'Charts for revenue, collections and open requests show the admin team the whole picture.',
-    tone: 'from-fuchsia-600 to-purple-600',
   },
   {
-    title: 'Role Based Login',
+    title: 'Role-based login',
     category: 'Security',
     icon: 'key',
     text: 'Admins and customers log in from their own tab and only see the pages made for their role.',
-    tone: 'from-sand-500 to-sand-800',
   },
 ];
 
@@ -116,7 +105,7 @@ export const FAQS = [
   },
   {
     q: 'Why is there a Customer / Admin switch?',
-    a: 'It is a Role Based Login. Each account can only log in from its own tab, and then it opens its own dashboard.',
+    a: 'It is a role-based login. Each account can only log in from its own tab, and then it opens its own dashboard.',
   },
   {
     q: 'How is my bill calculated?',
@@ -138,7 +127,7 @@ export const HELP_LINKS = [
   { href: '#how', icon: 'activity', title: 'How it works', text: 'Three simple steps' },
   { href: '#faq', icon: 'info', title: 'FAQ', text: 'Quick answers' },
   { href: '#support', icon: 'complaint', title: 'Support', text: 'Send us a problem, we email you back' },
-  { href: '#feedback', icon: 'send', title: 'Give Feedback', text: 'Tell us how to improve' },
+  { href: '#feedback', icon: 'send', title: 'Give feedback', text: 'Tell us how to improve' },
   { href: '#contact', icon: 'mail', title: 'Contact us', text: 'Phone, email and address' },
 ];
 

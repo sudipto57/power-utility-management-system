@@ -95,11 +95,11 @@ export default function ApplianceHelper({ open, onClose, onUse }) {
               <p className="text-xs text-sand-500">{formatNumber(item.watts)} W each</p>
             </div>
             <div className="text-center">
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-sand-500">How many</p>
+              <p className="text-xs font-bold text-sand-600">How many</p>
               <Stepper value={item.count} max={20} label={`${item.name} count`} onChange={(v) => update(index, 'count', v)} />
             </div>
             <div className="text-center">
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-sand-500">Hours a day</p>
+              <p className="text-xs font-bold text-sand-600">Hours a day</p>
               <Stepper
                 value={item.hours}
                 step={0.5}

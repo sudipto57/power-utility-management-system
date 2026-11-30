@@ -60,16 +60,16 @@ export default function BillCalculator({
       <div className="grid gap-6 lg:grid-cols-5">
         {/* Inputs */}
         <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-sand-200/70 lg:col-span-2">
-          <p className="text-xs font-extrabold uppercase tracking-wider text-sand-500">Customer type</p>
+          <p className="text-sm font-bold text-sand-600">Customer type</p>
           <div className="mt-2">
             <Choice options={['Residential', 'Commercial']} value={customerType} onChange={setCustomerType} />
           </div>
-          <p className="mt-5 text-xs font-extrabold uppercase tracking-wider text-sand-500">Connection</p>
+          <p className="mt-5 text-sm font-bold text-sand-600">Connection</p>
           <div className="mt-2">
             <Choice options={['Single Phase', 'Three Phase']} value={connectionType} onChange={setConnectionType} />
           </div>
 
-          <p className="mt-5 text-xs font-extrabold uppercase tracking-wider text-sand-500">Units used this month</p>
+          <p className="mt-5 text-sm font-bold text-sand-600">Units used this month</p>
           <div className="mt-2 flex items-center gap-3 rounded-2xl bg-sand-50 px-4 py-3 ring-1 ring-sand-200 focus-within:ring-2 focus-within:ring-orange-400">
             <Icon name="bolt" className="h-5 w-5 text-orange-500" />
             <input
@@ -131,7 +131,7 @@ export default function BillCalculator({
         >
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-wider text-sand-500">Estimated bill</p>
+              <p className="text-sm font-bold text-sand-600">Estimated bill</p>
               <p className="mt-1 font-display text-4xl font-extrabold tracking-tight text-sand-900">{formatMoney(total)}</p>
             </div>
             <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-orange-600 ring-1 ring-orange-100">

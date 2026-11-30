@@ -11,10 +11,10 @@ const BUTTON_BASE =
 const BUTTON_VARIANTS = {
   primary: 'bg-gradient-to-r from-sand-900 to-sand-700 text-white shadow-md shadow-sand-300 hover:shadow-lg dark:ring-1 dark:ring-white/20',
   accent:
-    'bg-gradient-to-r from-ember via-flame to-dusk text-white shadow-md shadow-orange-200 hover:shadow-lg hover:shadow-orange-300',
+    'bg-gradient-to-r from-ember via-flame to-dusk text-white shadow-md hover:shadow-lg',
   secondary: 'bg-white text-sand-700 shadow-sm ring-1 ring-sand-300 hover:text-sand-900 hover:ring-orange-400',
-  success: 'bg-leaf text-white shadow-md shadow-emerald-200 hover:shadow-lg',
-  danger: 'bg-dusk text-white shadow-md shadow-rose-200 hover:shadow-lg',
+  success: 'bg-leaf text-white shadow-md hover:shadow-lg',
+  danger: 'bg-dusk text-white shadow-md hover:shadow-lg',
   ghost: 'text-sand-600 hover:bg-sand-100 hover:text-sand-900',
   // See-through white button, for use on top of a colourful banner
   glass: 'bg-white/20 text-white ring-1 ring-white/40 hover:bg-white/30',

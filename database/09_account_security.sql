@@ -4,7 +4,9 @@
 -- For the new account features:
 --   * email confirmation after sign up   (4-digit code sent by email)
 --   * forgot password                    (4-digit code sent by email)
---   * login code for customers           (4-digit code at every login, like GitHub)  - 18 Nov 2026
+--   * login code for customers           (4-digit code, like GitHub)  - 18 Nov 2026
+--                                         since 29 Nov 2026 only after the login is locked
+--                                         (3 wrong passwords in 2 minutes); otherwise the password is enough
 --   * profile change requests            (customer asks, admin approves)
 --
 -- It ADDS 2 new tables. The original tables are NOT changed.

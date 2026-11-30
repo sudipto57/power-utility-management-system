@@ -3,7 +3,7 @@
 PostgreSQL scripts for Sparkility. They work on **Supabase** and on a **local PostgreSQL** (pgAdmin 4).
 
 **The original tables are exactly the team's schema.** No table or column was added, removed or renamed in them. Only functions, views, rules (constraints), indexes and sample data were fixed.
-For the account features the team asked for (email confirmation, forgot password, the code for a locked customer login, profile change requests), `09_account_security.sql` **adds two new tables**: `account_codes` and `profile_change_requests`. For the automatic copy of website sign-ups into `04`, `10_auto_save.sql` adds `sql_file_saves`. For the extra features (activity log, outage notices, meter replacement history), `11_extra_features.sql` adds `audit_log`, `outage_notices` and `meter_replacements`. For the customer inbox, `12_customer_inbox.sql` adds `notifications`. For the Support form and permanent deletes, `13_support_and_deletions.sql` adds `support_tickets` and `deleted_customers`. For profile pictures, `14_profile_photos.sql` adds `customer_photos`.
+For the account features the team asked for (email confirmation, forgot password, the code for a locked customer login, profile change requests), `09_account_security.sql` **adds two new tables**: `account_codes` and `profile_change_requests`. For the automatic copy of website sign-ups into the private file `database/private/website_customers.sql`, `10_auto_save.sql` adds `sql_file_saves`. For the extra features (activity log, outage notices, meter replacement history), `11_extra_features.sql` adds `audit_log`, `outage_notices` and `meter_replacements`. For the customer inbox, `12_customer_inbox.sql` adds `notifications`. For the Support form and permanent deletes, `13_support_and_deletions.sql` adds `support_tickets` and `deleted_customers`. For profile pictures, `14_profile_photos.sql` adds `customer_photos`.
 
 ## Run order (pgAdmin → right-click your database → Query Tool → open file → ▶ Execute)
 
@@ -19,10 +19,10 @@ For the account features the team asked for (email confirmation, forgot password
 | 07 | `07_supabase_security.sql` | Turns on Row Level Security, blocks the public API from our tables **and functions**, removes unused login roles | **Supabase only** |
 | 08 | `08_update_existing_database.sql` | Only for a database built **before 17 Nov 2026**: adds the fixes from 03 and 07 without rebuilding. Then run `04`. | Both (old databases only) |
 | 09 | `09_account_security.sql` | **New (18 Nov 2026).** Adds `account_codes` (email codes, stored as hashes) and `profile_change_requests`, protects them on Supabase, and on an existing database changes the admin login to `PUMSadmin` and the sample customers' emails to `@example.com` | Both (**every** database) |
-| 10 | `10_auto_save.sql` | **New (20 Nov 2026).** Adds `sql_file_saves` (when the laptop last copied sign-ups into `04`), the view `customers_in_order`, and writes all phone numbers as `+880…` | Both (**every** database) |
+| 10 | `10_auto_save.sql` | **New (20 Nov 2026).** Adds `sql_file_saves` (when the laptop last copied sign-ups into `database/private/website_customers.sql`), the view `customers_in_order`, and writes all phone numbers as `+880…` | Both (**every** database) |
 | 11 | `11_extra_features.sql` | **New (20 Nov 2026).** Extra features: activity log (`audit_log` + trigger), account statement (view with running balance), usage alerts (view), automatic 5 % late fees (`bill_adjustments`), outage notices, meter replacement history, and bills use the tariff of the billing date | Both (**every** database) |
 | 12 | `12_customer_inbox.sql` | **New (21 Nov 2026).** Adds `notifications` (the customer inbox: new bill, payment confirmed / not received, reading accepted / rejected, office reply, outage notice, due reminder), protects it on Supabase | Both (**every** database) |
-| 13 | `13_support_and_deletions.sql` | **New (25 Nov 2026).** Adds `support_tickets` (the Support form on the first page: problem, attachment, admin reply; the old 4-digit email check is no longer used since 29 Nov 2026) and `deleted_customers` (customer numbers deleted for ever, so they also leave `04`), protects them on Supabase | Both (**every** database, last) |
+| 13 | `13_support_and_deletions.sql` | **New (25 Nov 2026).** Adds `support_tickets` (the Support form on the first page: problem, attachment, admin reply; the old 4-digit email check is no longer used since 29 Nov 2026) and `deleted_customers` (customer numbers deleted for ever, so they also leave `04`), protects them on Supabase | Both (**every** database) |
 | 14 | `14_profile_photos.sql` | **New (27 Nov 2026).** Adds `customer_photos` (one profile picture per customer: a small square JPEG, 300 KB at most; deleted together with the customer), protects it on Supabase | Both (**every** database) |
 
 Run each file once, top to bottom. If anything fails halfway, run `00_reset.sql` and start again from `01`.
@@ -104,10 +104,10 @@ database/private/website_customers.sql      <- in .gitignore: never committed, n
 
 - It happens about one second after a sign-up, an email confirmation, or any change to customers, meters or profiles, and once when the backend starts.
 - `04_sample_data.sql` holds **only made-up people** (CUST-001 … CUST-200). Until 26 Nov 2026 the real sign-ups were written at the end of `04`; the backend now takes that old part out of `04` by itself.
-- To bring the real customers back into a fresh database: run `00` → `13` as usual, then run `database/private/website_customers.sql` (on the laptop that has it).
+- To bring the real customers back into a fresh database: run `00` → `14` as usual, then run `database/private/website_customers.sql` (on the laptop that has it).
 - A login is added after the customer confirms the email code (before that, only the customer row is there).
 - Readings, bills and payments of new customers stay only in the database (they are not copied).
-- Admin → **Customers** shows a strip with "N new customers · saved live in the database" and a **Save now** button.
+- Admin → **Customers** shows a strip with "N new customers are added in the system. Data saved in the live database / <laptop name>" and, on the laptop, a **Save now** button.
 - The code is in `backend/src/utils/saveCustomersToSql.js`. `tools/privacy-check.mjs` stops any commit or push that would put real customers (CUST-201 and up, real emails, phone numbers or password hashes) into the repository.
 
 ### When the laptop is switched off (20 Nov 2026)
@@ -116,7 +116,7 @@ The live website (Render) has no copy of your laptop's folder, so it cannot writ
 
 1. Someone signs up on the live website → the backend on Render saves them in **Supabase** (the cloud database). Nothing is lost while the laptop is off.
 2. The laptop runs a small background job (turned on once with `cd backend && npm run auto-save:on`). Windows starts it every time you log in. It copies the new sign-ups from Supabase into the private file straight away, then again every 10 minutes.
-3. Each copy is noted in the `sql_file_saves` table, so Admin → **Customers** on the live website shows "N waiting … copied automatically when the laptop is on" or "all of them are also in database/private/website_customers.sql on <laptop name>".
+3. Each copy is noted in the `sql_file_saves` table, so Admin → **Customers** on the live website shows "N waiting safely in the live database. They are copied to <laptop name> automatically when it is on" or "Data saved in the live database / <laptop name> (last copied …)" (since 29 Nov 2026 the strip never shows the private file's path).
 
 | Command (in `backend`) | What it does |
 | --- | --- |

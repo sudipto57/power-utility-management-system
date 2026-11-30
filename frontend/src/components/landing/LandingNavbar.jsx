@@ -120,7 +120,7 @@ export default function LandingNavbar({ search, onSearch, onPickCategory, onOpen
           <button
             type="button"
             onClick={() => onOpenAuth('customer', 'signup')}
-            className="whitespace-nowrap rounded-full bg-gradient-to-r from-ember via-flame to-dusk px-3 py-2 sm:px-4 text-sm font-bold text-white shadow-md shadow-orange-200 transition hover:-translate-y-0.5 hover:shadow-lg"
+            className="whitespace-nowrap rounded-full bg-gradient-to-r from-ember via-flame to-dusk px-3 py-2 sm:px-4 text-sm font-bold text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg"
           >
             Sign up
           </button>

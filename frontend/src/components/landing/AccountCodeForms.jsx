@@ -10,7 +10,7 @@ import RuleList from '../common/RuleList';
 import { allRulesOk, passwordRules } from '../../utils/accountRules';
 
 // The small forms that use a 4-digit code from an email (like GitHub's email codes):
-//   LoginCodeForm      - every customer login: password, then "Verify your identity"
+//   LoginCodeForm      - a locked customer login (3 wrong passwords in 2 minutes): "Verify your identity"
 //   ConfirmEmailForm   - after signing up (the account works once the email is confirmed)
 //   ForgotPasswordForm - email or phone number -> code -> new password
 

@@ -25,6 +25,8 @@ Open http://localhost:5000/api/health: `"status": "ok"` means the API and the da
 | `npm run staff:password` | Set the staff (admin) password in the database (`-- PUMSadmin` for one login only) |
 | `npm run privacy:check` | Check the repository for real people's data and secrets (also runs before every commit and push) |
 | `npm run auto-save:on` / `:off` / `:status` | The laptop's background copy of sign-ups (Windows, every 10 minutes) |
+| `npm test` | Unit tests for the input rules (`tests/unit/`, no database needed) |
+| `npm run test:integration` | API + database tests (`tests/integration/`); only on a `*_test` database, e.g. `DB_NAME=power_utility_test npm run test:integration` |
 
 ## How the code is organised
 
@@ -37,6 +39,7 @@ src/
 ├── controllers/   the work: validate input, run SQL, send JSON
 ├── utils/         ApiError, validate.js + countries.js (input rules), constants.js (allowed values),
 │                  generateNumber.js (CUST-009 ...), email.js (Brevo emails), notify.js (customer inbox),
+│                  photo.js (profile pictures: type, 300 KB limit, first-bytes check),
 │                  saveCustomersToSql.js (copies sign-ups into the private database/private/website_customers.sql)
 ├── app.js         builds the Express app
 └── server.js      checks the database, then starts listening

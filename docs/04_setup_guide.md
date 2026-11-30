@@ -38,7 +38,7 @@ You already connected Supabase to pgAdmin. We run the SQL files there.
 | 5 | `database/04_sample_data.sql` |
 | 6 | `database/07_supabase_security.sql` |
 | 7 | `database/09_account_security.sql` (email codes + profile change requests) |
-| 8 | `database/10_auto_save.sql` (history of the laptop's copies into `04`, `customers_in_order` view) |
+| 8 | `database/10_auto_save.sql` (history of the laptop's copies into the private `database/private/website_customers.sql`, `customers_in_order` view) |
 | 9 | `database/11_extra_features.sql` (activity log, statement, usage alerts, late fees, outage notices, meter replacement) |
 | 10 | `database/12_customer_inbox.sql` (the customer inbox: messages and due reminders) |
 | 11 | `database/13_support_and_deletions.sql` (the Support form + Delete permanently) |
@@ -73,7 +73,7 @@ You already connected Supabase to pgAdmin. We run the SQL files there.
 
 3. Change `JWT_SECRET` to a long random text. Make one with:
    `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
-4. **Emails (optional on your computer).** Leave `BREVO_API_KEY` empty: confirmation codes, reset codes and bill emails are then **printed in the backend terminal**, so you can copy the code from there.
+4. **Emails (optional on your computer).** Leave `BREVO_API_KEY` empty: confirmation codes, reset codes, the code for a locked customer login and bill emails are then **printed in the backend terminal**, so you can copy the code from there.
    To send real emails (needed on the live website):
    1. Make a free account at **brevo.com** (300 emails a day).
    2. **Senders, Domains & IPs → Senders → Add a sender** with your Gmail address, and click the link Brevo emails you.

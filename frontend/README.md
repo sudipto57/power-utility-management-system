@@ -14,6 +14,7 @@ npm run dev        # http://localhost:5173  (the backend must be running on port
 | `npm run dev` | Development server with instant reload |
 | `npm run build` | Production build into `dist/` |
 | `npm run lint` | Check the code with oxlint |
+| `npm test` | Unit tests for the helpers in `src/utils/` (Node's built-in test runner, `tests/*.test.js`) |
 | `npm run preview` | Preview the production build |
 
 The API address defaults to `http://localhost:5000/api`. Only if your backend runs elsewhere, copy `.env.example` to `.env` and change `VITE_API_URL`.
@@ -30,7 +31,8 @@ src/
 ├── layouts/      AppLayout (sidebar + top bar), AdminLayout, CustomerLayout (their menus)
 ├── components/
 │   ├── common/   Button, Card, StatCard, StatusBadge, DataTable, Modal, ConfirmDialog, SearchBar, FormField, ThemeToggle,
-│   │             WelcomeBanner (day/night), MeterDigits, RequestProgress, EnergyTips, EmptyState, ...
+│   │             WelcomeBanner (day/night), MeterDigits, RequestProgress, EnergyTips, EmptyState, Logo (Sparkility logo),
+│   │             ProfilePhoto + PhotoCropper (profile picture: 2 MB limit, crop window), CustomerAvatar, ...
 │   ├── charts/   ChartCanvas (Chart.js wrapper), BarChart, LineChart, DoughnutChart, UsageGauge, colors
 │   ├── bills/    BillInvoice (printable bill), MarkPaidModal, PaidCelebration
 │   ├── landing/  first page: LandingNavbar, AuthCard (Customer/Admin switch, login, sign up), AccountCodeForms (email code, forgot password), LandingSections (incl. bill estimator),
@@ -50,6 +52,8 @@ src/
 public/videos/   hero-loop.webm (first-page background) + demo.mp4 ("Watch demo"), each with a poster .jpg
 public/icons/    browser-tab and Google icons (48, 96, 192, 512 px + Apple touch icon), made from the Sparkility logo;
                  favicon.ico and site.webmanifest sit next to them in public/
+public/brand/    Sparkility logos (light / dark) and sparkility-admin-logo.jpg (the admins' picture in the top bar)
+public/          robots.txt + sitemap.xml (Google search; the live address is also in index.html)
 ```
 
 Every page handles three states: **loading** (skeletons), **empty** (friendly message) and **error** (message + "Try again").

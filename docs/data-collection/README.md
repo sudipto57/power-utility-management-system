@@ -1,4 +1,6 @@
-# Electricity Survey — real data for the Power Utility Management System
+# Electricity Survey — real data for Sparkility
+
+(The survey was made before the rename, so the Google Form and Sheet, and the titles inside `Code.gs`, still say "Power Utility Management System".)
 
 A Google Form + Google Sheet that collects real data for our database, without
 asking people to remember meter numbers or readings.

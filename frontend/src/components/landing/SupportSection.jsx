@@ -142,7 +142,7 @@ export default function SupportSection() {
     <section id="support" className="scroll-mt-20 bg-sand-50 py-20">
       <div className="reveal mx-auto max-w-3xl px-5">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-500">Support</p>
+          <p className="text-sm font-bold text-orange-600">Support</p>
           <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-sand-900 sm:text-4xl">
             Tell us your problem
           </h2>

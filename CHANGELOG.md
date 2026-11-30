@@ -13,6 +13,10 @@ What changed in Sparkility, newest first. Dates are 2026. The format follows
   new description. The live clock no longer gives Google a date for the page ("2 days ago").
 - Faster first page: the admin and customer menus load only after login, the background picture is half the size
   and starts loading at once on computers.
+- First page polish (same colours, fonts and sections): the big "Sparkility" title is one solid colour,
+  no colour blobs or floating chips in the hero, two hero buttons (sign up + demo), one icon colour on
+  the Vision and Overview cards, sentence-case section labels and card titles, no coloured glows or
+  coloured button shadows.
 
 ### Removed
 - `frontend/public/favicon.svg` (replaced by the icons made from the Sparkility logo).

@@ -4,7 +4,8 @@
 -- Run after 09_account_security.sql. Safe to run more than once.
 --
 -- 1. sql_file_saves: a short history of every time a computer copied the
---    website sign-ups into database/04_sample_data.sql. The live website
+--    website sign-ups into the private file database/private/website_customers.sql
+--    (git-ignored; before 26 Nov 2026 this was the end of 04_sample_data.sql). The live website
 --    (where the laptop file does not exist) reads it to show the admin
 --    "last copied to the laptop at ..." and how many sign-ups are waiting.
 -- 2. customers_in_order: the customers sorted by number (CUST-001, 002 ...).
@@ -16,7 +17,7 @@
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
--- 1. History of copies into 04_sample_data.sql (one row per change)
+-- 1. History of copies into database/private/website_customers.sql (one row per change)
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS sql_file_saves (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),

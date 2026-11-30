@@ -25,7 +25,7 @@ It is an academic Database Management Systems (DBMS) project. The database does 
 
 | # | Feature | Website page | Main tables |
 | --- | --- | --- | --- |
-| 1 | Login system | `/login` | users |
+| 1 | Login system | `/` (the public first page, since 29 Nov 2026) and `/login` | users |
 | 2 | Simple user roles | Admin menu vs Customer menu | users.role |
 | 3 | Main dashboard | `/admin`, `/my` | customers, connections, bills, payments, service_requests |
 | 4 | Customer management | `/admin/customers` (+ new / edit / delete) | customers (+ users) |

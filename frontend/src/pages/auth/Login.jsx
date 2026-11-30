@@ -80,10 +80,6 @@ export default function Login() {
               <div className="pointer-events-none absolute inset-x-0 top-0 h-[620px] bg-gradient-to-b from-orange-50/80 via-white/85 to-white" />
             </>
           )}
-          {/* Soft colour blobs (they stay still, so the page stays smooth) */}
-          <div className="absolute -left-32 top-10 h-96 w-96 rounded-full bg-amber-300/30 blur-3xl" />
-          <div className="absolute right-0 top-40 h-96 w-96 rounded-full bg-rose-300/20 blur-3xl" />
-          <div className="absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-sky-300/20 blur-3xl" />
           <div className="app-backdrop absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
 
           {/* Power lines with flowing current along the bottom */}
@@ -94,7 +90,7 @@ export default function Login() {
           </svg>
 
           <div className="relative mx-auto max-w-7xl px-5 pb-24 pt-12 lg:pt-16">
-            {/* Project name: one line, bold, sunrise gradient */}
+            {/* Project name: one line, bold, in the deep sunrise orange (one solid colour) */}
             <div className="text-center">
               <div className="flex animate-fade-up flex-wrap items-center justify-center gap-2">
                 <span className="inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-1.5 text-xs font-bold text-orange-600 shadow-sm ring-1 ring-orange-100">
@@ -111,7 +107,7 @@ export default function Login() {
                 className="mt-5 animate-fade-up whitespace-nowrap font-display text-[clamp(2.75rem,9vw,5.5rem)] font-extrabold leading-tight tracking-tight"
                 style={{ animationDelay: '80ms' }}
               >
-                <span className="text-brand">Sparkility</span>
+                <span className="text-ember dark:text-amber-300">Sparkility</span>
               </h1>
               <p className="mx-auto mt-4 max-w-xl animate-fade-up text-base text-sand-500 sm:text-lg" style={{ animationDelay: '160ms' }}>
                 Keep the lights on. Keep the bills right.
@@ -119,7 +115,7 @@ export default function Login() {
             </div>
 
             <div className="mt-12 grid items-start gap-12 lg:grid-cols-[1fr_440px]">
-              {/* ---------- Left: points, buttons, stats ---------- */}
+              {/* ---------- Left: points, two buttons (sign up + demo), stats ---------- */}
               <div className="animate-fade-up lg:pt-6" style={{ animationDelay: '240ms' }}>
                 <h2 className="text-2xl font-extrabold leading-snug tracking-tight text-sand-900 sm:text-3xl">
                   Your electricity account,
@@ -146,14 +142,6 @@ export default function Login() {
                     Create customer account
                     <Icon name="arrowRight" className="h-4 w-4" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => scrollToId('services')}
-                    className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-bold text-sand-700 ring-1 ring-sand-200 transition hover:-translate-y-0.5 hover:ring-sand-300"
-                  >
-                    <Icon name="search" className="h-4 w-4" />
-                    Explore services
-                  </button>
                   <WatchDemoButton />
                 </div>
 
@@ -169,24 +157,6 @@ export default function Login() {
 
               {/* ---------- Right: role based login / sign up card ---------- */}
               <div id="auth" className="relative scroll-mt-24 animate-scale-in" style={{ animationDelay: '200ms' }}>
-                {/* Little floating cards for a lively look (decoration only) */}
-                <div className="absolute -left-28 top-10 z-10 hidden animate-float items-center gap-2 rounded-2xl bg-white px-3 py-2 shadow-lg ring-1 ring-sand-200 xl:flex" aria-hidden="true">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-                    <Icon name="check" className="h-4 w-4" strokeWidth={3} />
-                  </span>
-                  <span className="text-xs font-bold text-sand-700">Bill paid</span>
-                </div>
-                <div
-                  className="absolute -bottom-6 -right-6 z-10 hidden animate-float items-center gap-2 rounded-2xl bg-white px-3 py-2 shadow-lg ring-1 ring-sand-200 xl:flex"
-                  style={{ animationDelay: '1.5s' }}
-                  aria-hidden="true"
-                >
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-100 text-amber-600">
-                    <Icon name="gauge" className="h-4 w-4" />
-                  </span>
-                  <span className="text-xs font-bold text-sand-700">Reading saved</span>
-                </div>
-
                 <AuthCard role={role} mode={mode} onRoleChange={setRole} onModeChange={setMode} />
               </div>
             </div>

@@ -11,7 +11,7 @@ import { CATEGORIES, FAQS, SERVICES, STEPS, VISION } from './landingData';
 function SectionTitle({ eyebrow, title, text, light = false }) {
   return (
     <div className="mx-auto max-w-2xl text-center">
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-500">{eyebrow}</p>
+      <p className="text-sm font-bold text-orange-600">{eyebrow}</p>
       <h2
         className={`mt-3 font-display text-3xl font-extrabold tracking-tight sm:text-4xl ${light ? 'text-white' : 'text-sand-900'}`}
       >
@@ -36,18 +36,13 @@ export function VisionSection() {
           {VISION.map((item) => (
             <div
               key={item.title}
-              className="group relative overflow-hidden rounded-3xl bg-sand-50 p-7 ring-1 ring-sand-200/70 transition duration-300 hover:-translate-y-1 hover:bg-white hover:shadow-xl"
+              className="rounded-3xl bg-sand-50 p-7 ring-1 ring-sand-200/70 transition-colors duration-300 hover:bg-white"
             >
-              <div
-                className={`absolute -right-10 -top-10 h-32 w-32 rounded-full bg-gradient-to-br ${item.tone} opacity-10 transition group-hover:scale-150 group-hover:opacity-20`}
-              />
-              <span
-                className={`relative flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${item.tone} text-white shadow-lg`}
-              >
+              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-orange-600 ring-1 ring-orange-100">
                 <Icon name={item.icon} className="h-6 w-6" />
               </span>
-              <h3 className="relative mt-5 text-lg font-extrabold text-sand-900">{item.title}</h3>
-              <p className="relative mt-2 text-sm leading-relaxed text-sand-600">{item.text}</p>
+              <h3 className="mt-5 text-lg font-extrabold text-sand-900">{item.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-sand-600">{item.text}</p>
             </div>
           ))}
         </div>
@@ -81,7 +76,7 @@ export function ServicesSection({ search, onSearch, category, onCategory }) {
             <input
               value={search}
               onChange={(event) => onSearch(event.target.value)}
-              placeholder="Search: bills, meters, outage, payment..."
+              placeholder="Search bills, meters, outages or payments"
               className="w-full bg-transparent text-sm text-sand-800 placeholder:text-sand-500 focus:outline-none"
             />
             {search && (
@@ -119,18 +114,14 @@ export function ServicesSection({ search, onSearch, category, onCategory }) {
             {shown.map((service, index) => (
               <div
                 key={service.title}
-                className="group animate-fade-up rounded-3xl bg-white p-6 ring-1 ring-sand-200/70 transition duration-300 hover:-translate-y-1 hover:shadow-xl"
+                className="animate-fade-up rounded-3xl bg-white p-6 ring-1 ring-sand-200/70 transition-shadow duration-300 hover:shadow-md"
                 style={{ animationDelay: `${index * 60}ms` }}
               >
                 <div className="flex items-center justify-between">
-                  <span
-                    className={`flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br ${service.tone} text-white shadow-md transition group-hover:rotate-6 group-hover:scale-110`}
-                  >
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-50 text-orange-600 ring-1 ring-orange-100">
                     <Icon name={service.icon} className="h-5 w-5" />
                   </span>
-                  <span className="rounded-full bg-sand-100 px-2.5 py-1 text-[11px] font-bold text-sand-500">
-                    {service.category}
-                  </span>
+                  <span className="text-xs font-semibold text-sand-500">{service.category}</span>
                 </div>
                 <h3 className="mt-5 font-extrabold text-sand-900">{service.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-sand-500">{service.text}</p>
@@ -233,9 +224,6 @@ export function EstimatorSection() {
 export function HowItWorks({ onSignUp }) {
   return (
     <section id="how" className="relative scroll-mt-16 overflow-hidden bg-sand-950 py-20">
-      <div className="absolute -left-20 top-10 h-72 w-72 rounded-full bg-orange-500/20 blur-3xl" />
-      <div className="absolute -right-20 bottom-0 h-72 w-72 rounded-full bg-violet-500/20 blur-3xl" />
-
       <div className="reveal relative mx-auto max-w-7xl px-5">
         <SectionTitle light eyebrow="How it works" title="Three simple steps" text="From sign up to your first bill." />
 
@@ -253,7 +241,7 @@ export function HowItWorks({ onSignUp }) {
 
           {STEPS.map((step, index) => (
             <div key={step.title} className="relative text-center">
-              <span className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-ember via-flame to-dusk text-white shadow-lg shadow-orange-500/30">
+              <span className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-ember via-flame to-dusk text-white shadow-md">
                 <Icon name={step.icon} className="h-7 w-7" />
                 <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-white text-xs font-extrabold text-sand-900">
                   {index + 1}

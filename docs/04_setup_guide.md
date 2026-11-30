@@ -170,6 +170,35 @@ The owner of the website does these steps once, with their own Google account:
 3. **Sitemaps** → type `sitemap.xml` → **Submit**.
 4. **URL inspection** → paste `https://power-utility-website.onrender.com/` → **Request indexing**.
 
+### What Google shows, and where it comes from
+
+| In the search result | Comes from |
+| --- | --- |
+| Site name **Sparkility.com** (above the title) | `"name"` in the WebSite JSON-LD and `og:site_name` in `frontend/index.html` |
+| Small round icon next to the site name | `frontend/public/favicon.ico` and `frontend/public/icons/` (made from the Sparkility logo, square, 48 px or more) |
+| Title **Sparkility - Electricity Billing System** | `<title>` in `frontend/index.html` |
+| Description under the title | `<meta name="description">` in `frontend/index.html` |
+
+Google takes these from its own copy of the page, so a change shows up only after Google visits the website again
+(a few days up to a few weeks). To ask for a visit sooner: Search Console → **URL inspection** → the website address
+→ **Request indexing**. Google decides on its own in the end: it may still pick another site name or description.
+The live clock on the first page has `data-nosnippet`, so Google does not show its date ("2 days ago") in the result.
+
+### Faster loading on Render (one-time setting, done by the owner)
+
+Render sends every file with `Cache-Control: public, max-age=0`, so browsers ask for the JavaScript again on every
+visit. The file names in `/assets/` change with every build, so they can be kept for a year. In the Render dashboard:
+**power-utility-website** → **Settings** → **Headers** → **Add header**, one row each:
+
+| Path | Name | Value |
+| --- | --- | --- |
+| `/assets/*` | `Cache-Control` | `public, max-age=31536000, immutable` |
+| `/icons/*` | `Cache-Control` | `public, max-age=604800` |
+| `/videos/*` | `Cache-Control` | `public, max-age=604800` |
+| `/brand/*` | `Cache-Control` | `public, max-age=604800` |
+
+Leave `/` and `index.html` as they are, so a new version of the website is seen at once.
+
 Google usually shows a new site after a few days to a few weeks. Links to the website (the GitHub README,
 portfolio, LinkedIn) help it find Sparkility sooner. With an own domain later (for example `sparkility.app`), change
 the address in `index.html`, `robots.txt` and `sitemap.xml`, and add the new domain as a new property.

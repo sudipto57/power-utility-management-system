@@ -2,8 +2,6 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import useAuth from './hooks/useAuth';
 import ProtectedRoute from './routes/ProtectedRoute';
-import AdminLayout from './layouts/AdminLayout';
-import CustomerLayout from './layouts/CustomerLayout';
 import PageLoader from './components/common/PageLoader';
 import { homePathFor } from './utils/routes';
 
@@ -12,6 +10,11 @@ import Login from './pages/auth/Login';
 // Every other page is loaded only when someone opens it (React.lazy), so the first page appears faster.
 // While a page loads, the layout shows a placeholder (Suspense in layouts/AppLayout.jsx).
 const NotFound = lazy(() => import('./pages/NotFound'));
+
+// The admin and customer menus (layouts) are loaded only after login too,
+// so visitors of the first page do not download them.
+const AdminLayout = lazy(() => import('./layouts/AdminLayout'));
+const CustomerLayout = lazy(() => import('./layouts/CustomerLayout'));
 
 const Dashboard = lazy(() => import('./pages/admin/Dashboard'));
 const CustomerList = lazy(() => import('./pages/admin/customers/CustomerList'));
@@ -68,7 +71,14 @@ export default function App() {
 
       {/* ---------- Admin ---------- */}
       <Route element={<ProtectedRoute role="admin" />}>
-        <Route path="/admin" element={<AdminLayout />}>
+        <Route
+          path="/admin"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <AdminLayout />
+            </Suspense>
+          }
+        >
           <Route index element={<Dashboard />} />
           <Route path="customers" element={<CustomerList />} />
           <Route path="customers/new" element={<CustomerForm />} />
@@ -97,7 +107,14 @@ export default function App() {
 
       {/* ---------- Customer ---------- */}
       <Route element={<ProtectedRoute role="customer" />}>
-        <Route path="/my" element={<CustomerLayout />}>
+        <Route
+          path="/my"
+          element={
+            <Suspense fallback={<PageLoader />}>
+              <CustomerLayout />
+            </Suspense>
+          }
+        >
           <Route index element={<MyDashboard />} />
           <Route path="profile" element={<MyProfile />} />
           <Route path="bills" element={<MyBills />} />

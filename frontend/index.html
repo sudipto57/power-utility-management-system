@@ -32,12 +32,17 @@
     <!-- Preview card when the link is shared (WhatsApp, Facebook, LinkedIn ...) -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Sparkility.com" />
+    <!-- The same site name for browsers and phones (saved shortcuts, "Add to home screen") -->
+    <meta name="application-name" content="Sparkility.com" />
+    <meta name="apple-mobile-web-app-title" content="Sparkility.com" />
     <meta property="og:title" content="Sparkility - Electricity Billing System" />
     <meta property="og:description" content="Sparkility puts your power in your hands. Check usage, Pay bills and Get help in seconds. So the lights stay on and life keeps running." />
     <meta property="og:image" content="https://power-utility-website.onrender.com/icons/icon-512.png" />
     <meta property="og:url" content="https://power-utility-website.onrender.com/" />
     <!-- Tells Google the name of the website ("site name"), shown above the title in its results
-         instead of the host's name. alternateName = other names Google may use. -->
+         instead of the host's name. alternateName = other names Google may use.
+         Google trusts this name more when the page uses it too: og:site_name, application-name and
+         the "© 2026 Sparkility.com" line at the bottom of the page all say Sparkility.com. -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -92,6 +97,7 @@
       .intro li { margin-top: 6px; }
       .intro a { display: inline-block; margin-top: 28px; padding: 12px 24px; border-radius: 999px; font-weight: 700;
         text-decoration: none; color: #ffffff; background: #1f1a15; }
+      .intro .site { margin-top: 40px; font-size: 0.75rem; color: #7a7064; }
       .dark .intro { color: #e9e2d8; background: #15120f; }
       .dark .intro h2 { color: #fbf9f6; }
       .dark .intro .tagline { color: #a89f92; }
@@ -122,6 +128,7 @@
           <li>Admins manage customers, meters, readings and reports</li>
         </ul>
         <a href="/login">Log in or create a customer account</a>
+        <p class="site">© 2026 Sparkility.com</p>
       </main>
     </div>
     <script type="module" src="/src/main.jsx"></script>

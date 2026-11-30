@@ -174,7 +174,7 @@ The owner of the website does these steps once, with their own Google account:
 
 | In the search result | Comes from |
 | --- | --- |
-| Site name **Sparkility.com** (above the title) | `"name"` in the WebSite JSON-LD and `og:site_name` in `frontend/index.html` |
+| Site name **Sparkility.com** (above the title) | `"name"` in the WebSite JSON-LD, `og:site_name` and `application-name` in `frontend/index.html`, and the "© 2026 Sparkility.com" line at the bottom of the first page (Google checks that the page uses the same name) |
 | Small round icon next to the site name | `frontend/public/favicon.ico` and `frontend/public/icons/` (made from the Sparkility logo, square, 48 px or more) |
 | Title **Sparkility - Electricity Billing System** | `<title>` in `frontend/index.html` |
 | Description under the title | `<meta name="description">` in `frontend/index.html` |

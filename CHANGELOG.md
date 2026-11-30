@@ -6,6 +6,8 @@ What changed in Sparkility, newest first. Dates are 2026. The format follows
 ## 30 Nov
 
 ### Changed
+- Stronger site name for Google: `application-name` and `apple-mobile-web-app-title` say Sparkility.com, and the
+  first page ends with "© 2026 Sparkility.com".
 - Google search result: site name **Sparkility.com**, the Sparkility logo as the icon (favicon in several sizes,
   `favicon.ico`, Apple touch icon and `site.webmanifest`), title *Sparkility - Electricity Billing System* and the
   new description. The live clock no longer gives Google a date for the page ("2 days ago").

@@ -3,8 +3,6 @@
 Thanks for helping. This is a beginner team's first full-stack project, so the rules are simple and
 the code should stay easy to read and explain in a viva.
 
-Read **[CLAUDE.md](CLAUDE.md)** once: it holds the full coding, design and git rules.
-
 ## 1. Set up
 
 Follow [docs/04_setup_guide.md](docs/04_setup_guide.md). Running `npm install` in `backend/` also
@@ -32,6 +30,39 @@ Do the steps in this order, and only start the next when the current one works:
 
 Do not add, remove or rename tables or columns unless the team agreed. Do not add new libraries
 without asking the team.
+
+## Code conventions
+
+The stack is fixed: React 19 + Vite + Tailwind CSS v4 + Chart.js + React Router on the website (plain JavaScript,
+`fetch`, no UI kit), Node.js + Express 5 with plain SQL through `pg` on the API (no ORM), PostgreSQL in the database.
+Keep the code simple enough to explain in a viva: short functions, clear names, a comment where the "why" is not obvious.
+
+### API (backend)
+
+- Success: `res.json({ data: ... })`. Errors: `throw new ApiError(400, 'Clear message')`; the error handler sends `{ "message": "..." }`. Use 400 / 401 / 403 / 404 / 409 correctly.
+- **Always** pass values as SQL parameters: `query('SELECT ... WHERE id = $1', [id])`. Never build SQL from user input.
+- Validate input with the helpers in `utils/validate.js`; allowed values live in `utils/constants.js` and must match the database CHECK constraints.
+- Several writes that belong together go in `withTransaction()`.
+- Writes pass the logged-in user: `withTransaction(work, req.user.id)` or `queryAs(req.user.id, sql, params)`, so the activity log knows who made the change.
+- Admin routes: `router.use(requireAuth, requireRole('admin'))`. Customer routes live under `/api/my` and use the customer id from the token, never from the request.
+- Bill amounts are **never** typed or calculated in JavaScript: call `calculate_bill_amount()`. Balances come from the view `bill_balance` (total + late fee − waiver − payments). "Mark paid" inserts a payment row (the trigger sets the status); "Mark unpaid" deletes it.
+- Customer readings and "Pay now" payments are saved as **Pending** (the original status columns) and only count after staff verify / confirm them. Pay now never asks for a card number, only the transaction reference.
+- Tell the customer about a change with `notifyCustomer()` (`utils/notify.js`, the inbox), after the change is saved.
+- A customer with bills is never deleted by the normal Delete: answer 409 and offer "Inactive". Only **Delete permanently** (`DELETE /customers/:id/permanent`, the admin types the customer number) removes a customer for ever, everywhere, also from `04_sample_data.sql` (table `deleted_customers`).
+- New usernames, emails, passwords and phone numbers follow the rules in `utils/validate.js` and `utils/countries.js` (the frontend shows the same rules in `utils/accountRules.js` and `utils/phone.js`). Phones are saved as `+<country code><number>`.
+
+### Website (frontend)
+
+- Reuse `components/common/` and the class strings in `utils/ui.js` before writing new styles.
+- Colours ("Warm Sunrise", 23 Nov 2026, tokens in `index.css`): warm **sand** greys (`bg-sand-50` page, `text-sand-900` headings, `text-sand-600` secondary, `text-sand-500` muted, placeholders and input borders); never the old slate greys. `text-sand-400` only on dark panels.
+- White text or icons on the brand colour use the deep sunrise gradient `from-ember via-flame to-dusk` (customer) or `from-indigo-600 via-violet-600 to-fuchsia-600` (admin). The bright `from-amber-400 via-orange-500 to-rose-500` is for decoration only (thin bars, lines). Gradient headline text: `.text-brand`. Keyboard focus: `ring-focus`. Cards are solid white (`cardClass`).
+- Charts use `CHART_COLORS` from `components/charts/colors.js` (colour-blind-safe Okabe-Ito colours: kWh = blue, billed = rose/vermilion, paid = emerald, unpaid = amber).
+- Pages are loaded with `React.lazy` in `App.jsx` (a new page: add a `lazy(() => import(...))` line). On the first page, add `reveal` to a block to let it rise into view on scroll (`hooks/useReveal.js`).
+- Every page handles three states: loading (`PageSkeleton` / `Skeleton`), empty (`EmptyState`), error (`ErrorState` with "Try again").
+- Load data with `useFetch`; show results of actions with `useToast`; format with `utils/format.js` (`formatMoney`, `formatDate`, `formatNumber`).
+- Status words always go through `StatusBadge` (word + icon, never colour alone). Titles and buttons are sentence case; buttons are verbs; no exclamation marks and no emoji in the interface (use `Icon`).
+- Animations come from the classes in `index.css` (`animate-fade-up`, `animate-scale-in` ...). Do not add an animation library, and no endless pulsing or pinging dots.
+- Role checks in React only hide things. The real check is always in the backend.
 
 ## 4. Check your work
 

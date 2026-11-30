@@ -156,8 +156,8 @@ power-utility-management-system/
 ├── tools/               privacy-check.mjs (blocks real people's data and secrets) + its lists
 ├── .githooks/           pre-commit and pre-push hooks that run the privacy check
 ├── .github/             CI workflow, issue templates, pull request template
-├── Project Documents/   blueprint, roadmap, tech stack guide, viva questions, survey
-├── CLAUDE.md            the team's coding, design and git rules (read before changing anything)
+├── Project Documents/   blueprint, roadmap, tech stack and publishing guides, code map, colour palette,
+│                        learning roadmap, viva questions, survey
 ├── CONTRIBUTING.md      how to work on the project
 ├── SECURITY.md          how to report a security problem
 └── CHANGELOG.md         what changed, by date
@@ -207,7 +207,7 @@ The live site runs on **Render** (a static site for the website and a web servic
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) and [CLAUDE.md](CLAUDE.md) first. In short: one feature per branch, SQL → API → Postman → page → docs, small commits, and a pull request with green checks.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first. In short: one feature per branch, SQL → API → Postman → page → docs, small commits, and a pull request with green checks.
 
 ## Team
 

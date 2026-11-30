@@ -30,8 +30,13 @@ backend/auto-save.lock
 *.saving
 npm-debug.log*
 
-# AI-tool folders and outputs that live only on the team laptop (not part of the app)
+# AI-tool folders, notes and outputs that live only on the team laptop (not part of the app)
+CLAUDE.md
+**/CLAUDE.md
+.claude/
 Claude outputs/
+**/Claude outputs/
+GRAPH_REPORT.md
 graphify-out/
 .agents/
 .aider-desk/

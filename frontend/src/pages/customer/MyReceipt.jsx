@@ -4,6 +4,7 @@ import useFetch from '../../hooks/useFetch';
 import { getMyPayment } from '../../api/my';
 import PageHeader from '../../components/common/PageHeader';
 import Button from '../../components/common/Button';
+import PrintStamp from '../../components/common/PrintStamp';
 import Logo from '../../components/common/Logo';
 import StatusBadge from '../../components/common/StatusBadge';
 import ErrorState from '../../components/common/ErrorState';
@@ -28,7 +29,7 @@ export default function MyReceipt() {
   ];
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto max-w-2xl print:max-w-none">
       <PageHeader
         noPrint
         back="/my/payments"
@@ -45,13 +46,14 @@ export default function MyReceipt() {
 
       <article className="print-area relative animate-fade-up overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-sand-200/70">
         <div className="h-2 bg-gradient-to-r from-emerald-400 via-teal-500 to-sky-500" />
+        <PrintStamp />
         {/* Big "PAID" stamp */}
         {confirmed && (
           <span className="pointer-events-none absolute right-14 top-48 hidden rotate-12 rounded-xl border-4 border-emerald-500/70 px-4 py-1 font-display text-3xl font-extrabold tracking-widest text-emerald-600/80 sm:block">
             PAID
           </span>
         )}
-        <div className="p-6 sm:p-10">
+        <div className="p-6 sm:p-10 print:p-7">
           <header className="flex flex-wrap items-start justify-between gap-6">
             <Logo />
             <div className="text-right">

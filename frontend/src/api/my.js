@@ -3,8 +3,17 @@ import { apiRequest } from './client';
 // Customer portal: the backend only ever returns the logged-in customer's own data
 export const getMyProfile = () => apiRequest('/my/profile');
 export const updateMyProfile = (data) => apiRequest('/my/profile', { method: 'PUT', body: data }); // name + address
-export const setMyPhoto = (photo) => apiRequest('/my/photo', { method: 'PUT', body: { photo } }); // my profile picture
-export const deleteMyPhoto = () => apiRequest('/my/photo', { method: 'DELETE' });
+
+// My profile picture. After a change, the top bar is told (event MY_PHOTO_CHANGED) so it shows the new one.
+export const MY_PHOTO_CHANGED = 'sparkility:my-photo-changed';
+const tellTopBar = (result) => {
+  window.dispatchEvent(new CustomEvent(MY_PHOTO_CHANGED, { detail: result.photo }));
+  return result;
+};
+export const getMyPhoto = () => apiRequest('/my/photo'); // { photo } or { photo: null }
+export const setMyPhoto = (photo) => apiRequest('/my/photo', { method: 'PUT', body: { photo } }).then(tellTopBar);
+export const deleteMyPhoto = () => apiRequest('/my/photo', { method: 'DELETE' }).then(tellTopBar);
+
 export const getMyChangeRequests = () => apiRequest('/my/change-requests');
 export const createMyChangeRequest = (data) => apiRequest('/my/change-requests', { method: 'POST', body: data });
 export const getMyDashboard = () => apiRequest('/my/dashboard');

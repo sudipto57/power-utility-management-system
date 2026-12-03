@@ -6,8 +6,10 @@ $2b$10$jWddvNY5biturPUc0CnfqOeYV9lHONrIIwGEf0YKu8lEyrml5POCq
 # Bcrypt hash of the OLD public "admin123", used only to find and replace it (09_account_security.sql)
 $2b$10$GvZ9mxL3i7kS/6aVq40m/u.dYGpH8H992AgFe1/R7rttaV5Y7PnwC
 
-# The team's public Support inbox (shown on the website) and a placeholder in .env.example
+# The team's public Support inbox (shown on the website, SUPPORT_EMAIL) and PUMSadmin's login email
 pums.admins@gmail.com
+# The team's sending address for website emails (EMAIL_FROM), different from the Support inbox above
+pums.admin@gmail.com
 your-verified-sender@gmail.com
 
 # The example mobile number used in comments, docs and form hints (not a real person)

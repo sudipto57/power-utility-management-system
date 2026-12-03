@@ -1,4 +1,5 @@
 import Logo from '../common/Logo';
+import PrintStamp from '../common/PrintStamp';
 import StatusBadge from '../common/StatusBadge';
 import useCountUp from '../../hooks/useCountUp';
 import { formatDate, formatMoney, formatNumber } from '../../utils/format';
@@ -12,6 +13,7 @@ export default function BillInvoice({ bill }) {
     <article className="print-area relative animate-fade-up overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-sand-200/70">
       {/* Coloured top strip */}
       <div className="h-2 bg-gradient-to-r from-amber-300 via-amber-500 to-orange-500" />
+      <PrintStamp />
 
       <div className="p-6 sm:p-10 print:p-7">
         <header className="flex flex-wrap items-start justify-between gap-6">

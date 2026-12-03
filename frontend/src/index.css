@@ -477,7 +477,27 @@ p {
   .print-area {
     break-inside: avoid;
   }
+  /* A page with a bill or receipt prints on "bill-paper": A4 with no page margin.
+     That switches off the browser's own date/title line (it never lined up with the bill);
+     the bill prints its own line instead (PrintStamp), lined up with the bill's edges. */
+  @page bill-paper {
+    size: A4;
+    margin: 0;
+  }
+  body:has(.print-area) {
+    page: bill-paper;
+  }
+  /* "Full screen height" means nothing on paper; it only pushed an empty second page out */
+  .min-h-screen {
+    min-height: 0;
+  }
+  /* The dotted, glowing page background stays on screen; paper stays white */
+  .app-colorful,
+  .dark .app-colorful {
+    background-image: none;
+  }
   .print-area {
+    margin: 10mm;
     box-shadow: none !important;
     border: none !important;
   }

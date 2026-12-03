@@ -3,6 +3,25 @@
 What changed in Sparkility, newest first. Dates are 2026. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 3 Dec
+
+### Fixed
+- Admin login works with the admin email `pums.admins@gmail.com` as well as the username `PUMSadmin`
+  (the sample admin had an old placeholder email). Existing databases: run the one-line `UPDATE` in
+  `docs/04_setup_guide.md` (troubleshooting table).
+- Support problems reach the admins' inbox `pums.admins@gmail.com` (`SUPPORT_EMAIL`) and still show on the admin
+  Support page. They were sent from that same address, and Gmail hides emails "sent to yourself", so website
+  emails are now sent from the team's other address `pums.admin@gmail.com` (`EMAIL_FROM`). The backend start
+  message shows the Support inbox and warns if both are the same; every Support email is logged (`[support] ...`).
+  The office email no longer mentions the old 4-digit code.
+- Printed bills and receipts: the date and time sit at the left corner and the page title at the right corner,
+  lined up with the bill's edges (the browser's own header line is switched off). Still one A4 page, no empty
+  second page, no coloured page background.
+
+### Changed
+- The top-bar name chip shows the customer's profile picture (it changes at once after a new upload or removal).
+  New endpoint `GET /api/my/photo`.
+
 ## 30 Nov
 
 ### Changed

@@ -195,7 +195,7 @@ export function supportNewEmail(ticket) {
     subject: `[Sparkility support] ${ticket.ticket_number} - ${ticket.category}: ${ticket.subject}`,
     html: layout(
       'New support problem',
-      `<p>The sender confirmed this email address with a 4-digit code.</p>
+      `<p>A new problem was sent from the Support form on the website.</p>
        ${ticketTable(ticket)}
        ${ticket.attachment_name ? `<p>Attached file: <b>${escapeHtml(ticket.attachment_name)}</b></p>` : ''}`,
       { label: 'Open in the admin panel', url: `${env.appUrl}/admin/support/${ticket.id}` }

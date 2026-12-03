@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import Icon from '../common/Icon';
 import NotificationBell from './NotificationBell';
 import ThemeToggle from '../common/ThemeToggle';
@@ -5,6 +6,7 @@ import LiveClock from '../common/LiveClock';
 import useNow from '../../hooks/useNow';
 import { dayPartFor } from '../../utils/time';
 import { firstName, initials } from '../../utils/format';
+import { getMyPhoto, MY_PHOTO_CHANGED } from '../../api/my';
 
 /**
  * Top bar: menu button (phones), greeting, live clock, notifications, user chip and logout.
@@ -15,6 +17,23 @@ export default function Topbar({ user, notifications, onMenu, onLogout }) {
   const now = useNow(60000); // the greeting changes by itself (at 5 AM, 12 PM, 5 PM and 9 PM)
   const greeting = dayPartFor(now.getHours());
   const name = user?.role === 'admin' ? user?.full_name : firstName(user?.full_name);
+  const isCustomer = user?.role === 'customer';
+  const [photo, setPhoto] = useState(null); // the customer's profile picture (null = show the initials)
+
+  // Customers: load their profile picture, and swap it when they change it on My profile
+  useEffect(() => {
+    if (!isCustomer) return undefined;
+    let active = true;
+    getMyPhoto()
+      .then((result) => active && setPhoto(result.photo))
+      .catch(() => {}); // no picture: the initials stay
+    const onChange = (event) => setPhoto(event.detail);
+    window.addEventListener(MY_PHOTO_CHANGED, onChange);
+    return () => {
+      active = false;
+      window.removeEventListener(MY_PHOTO_CHANGED, onChange);
+    };
+  }, [isCustomer]);
 
   return (
     <header className="sticky top-0 z-20 border-b border-sand-200/70 bg-white/75 backdrop-blur-lg print:hidden">
@@ -50,12 +69,18 @@ export default function Topbar({ user, notifications, onMenu, onLogout }) {
         <NotificationBell {...notifications} />
         {/* User chip (hidden on phones: the greeting already shows the name) */}
         <div className="hidden items-center gap-3 rounded-full bg-white py-1 pl-1 pr-3 shadow-sm ring-1 ring-sand-200 sm:flex">
-          {/* Admins: the Sparkility admin logo. Customers: their initials. */}
+          {/* Admins: the Sparkility admin logo. Customers: their profile picture, or their initials. */}
           {user?.role === 'admin' ? (
             <img
               src="/brand/sparkility-admin-logo.jpg"
               alt="Sparkility admin logo"
               className="h-8 w-8 rounded-full object-cover shadow-md"
+            />
+          ) : photo ? (
+            <img
+              src={photo}
+              alt={`Profile picture of ${user?.full_name}`}
+              className="h-8 w-8 rounded-full object-cover shadow-md ring-1 ring-sand-200"
             />
           ) : (
             <span

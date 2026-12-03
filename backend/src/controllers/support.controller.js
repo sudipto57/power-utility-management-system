@@ -80,13 +80,15 @@ export async function createTicket(req, res) {
 
   // Email the office (with the file) and a receipt to the sender
   const toOffice = supportNewEmail(ticket);
-  await sendEmail({
+  const officeEmailed = await sendEmail({
     to: env.email.supportTo,
     subject: toOffice.subject,
     html: toOffice.html,
     replyTo: ticket.email,
     attachments: ticket.attachment_data ? [{ name: ticket.attachment_name, content: ticket.attachment_data.toString('base64') }] : [],
   });
+  // One line in the backend log (on Render: Logs), so the team can check that the office email went out
+  console.log(`[support] ${ticketNumber} emailed to ${env.email.supportTo}: ${officeEmailed ? 'yes' : 'NO'}`);
   const receipt = supportReceivedEmail(ticket);
   await sendEmail({ to: ticket.email, name: ticket.name, subject: receipt.subject, html: receipt.html, replyTo: env.email.supportTo });
 

@@ -168,6 +168,7 @@ Every query uses the customer id inside the login token, so a customer only ever
 | GET | `/my/notifications` | | inbox: newest 30 `items` + `unread` count |
 | POST | `/my/notifications/:id/read` | | marks one message read (`:id` = `all` marks every message); answers like GET |
 | PUT | `/my/profile` | `{ "full_name", "address" }` | saved straight away (email / phone / type here → 400) |
+| GET | `/my/photo` | | `{ "photo" }` (or `null`): my profile picture for the top bar |
 | PUT | `/my/photo` | `{ "photo": "data:image/jpeg;base64,..." }` | my own profile picture (same rules as the admin one) |
 | DELETE | `/my/photo` | | removes my picture |
 | GET | `/my/change-requests` | | own profile change requests + the office's answer |

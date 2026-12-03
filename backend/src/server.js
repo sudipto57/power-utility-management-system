@@ -106,6 +106,12 @@ const server = app.listen(env.port, () => {
       ? `  Emails       sent from ${env.email.from} (Brevo)\n`
       : '  Emails       NOT sent: printed here instead (add BREVO_API_KEY and EMAIL_FROM to send real emails)\n'
   );
+  console.log(`  Support      problems are emailed to ${env.email.supportTo}`);
+  // Gmail does not put an email that was sent from an address to that same address in the inbox
+  if (env.email.supportTo.toLowerCase() === env.email.from.toLowerCase()) {
+    console.warn('  WARNING      EMAIL_FROM and SUPPORT_EMAIL are the same address: Gmail hides these emails.');
+    console.warn('               Use a different verified sender in EMAIL_FROM (docs/04_setup_guide.md).\n');
+  }
   // Catch up: copy any sign-ups made while the backend was off into database/private/website_customers.sql (private, not in GitHub)
   scheduleSave();
 });

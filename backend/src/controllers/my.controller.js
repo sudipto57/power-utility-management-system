@@ -45,6 +45,11 @@ export async function getMyProfile(req, res) {
   res.json({ data: { ...rows[0], photo: await photoUrlFor(customerId), connections: connections.rows } });
 }
 
+// GET /api/my/photo   -> { photo } or { photo: null }   (the small round picture in the top bar)
+export async function getMyPhoto(req, res) {
+  res.json({ data: { photo: await photoUrlFor(myCustomerId(req)) } });
+}
+
 // PUT /api/my/photo   body: { photo: "data:image/jpeg;base64,..." }   (my own profile picture)
 export async function setMyPhoto(req, res) {
   const customerId = myCustomerId(req);

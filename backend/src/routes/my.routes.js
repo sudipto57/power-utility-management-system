@@ -12,6 +12,7 @@ import {
   getMyProfile,
   setMyPhoto,
   deleteMyPhoto,
+  getMyPhoto,
   getMyRequest,
   getMyRequests,
   getMyUsage,
@@ -30,7 +31,8 @@ router.use(requireAuth, requireRole('customer'));
 
 router.get('/profile', getMyProfile);
 router.put('/profile', updateMyProfile); // name and address only
-router.put('/photo', setMyPhoto); // my profile picture
+router.get('/photo', getMyPhoto); // my profile picture (top bar)
+router.put('/photo', setMyPhoto);
 router.delete('/photo', deleteMyPhoto);
 router.get('/change-requests', getMyChangeRequests); // email, phone, types: admin must approve
 router.post('/change-requests', createMyChangeRequest);

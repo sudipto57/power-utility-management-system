@@ -66,7 +66,7 @@ SELECT t.id, 1, 0, NULL, 15.36 FROM tariffs t WHERE t.customer_type = 'Commercia
 --    cd backend && npm run staff:password
 -- ---------------------------------------------------------------------
 INSERT INTO users (username, email, full_name, role, status, password_hash) VALUES
-('PUMSadmin',       'admin@powerutility.com',     'System Administrator', 'admin', 'Active', 'LOCKED-run-npm-run-staff-password'),
+('PUMSadmin',       'pums.admins@gmail.com',      'System Administrator', 'admin', 'Active', 'LOCKED-run-npm-run-staff-password'),
 ('tech.john',       'tech.john@powerutility.com', 'Technician John',      'admin', 'Active', 'LOCKED-run-npm-run-staff-password'),
 ('billing.officer', 'billing@powerutility.com',   'Billing Officer',      'admin', 'Active', 'LOCKED-run-npm-run-staff-password');
 

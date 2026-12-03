@@ -76,10 +76,11 @@ You already connected Supabase to pgAdmin. We run the SQL files there.
 4. **Emails (optional on your computer).** Leave `BREVO_API_KEY` empty: confirmation codes, reset codes, the code for a locked customer login and bill emails are then **printed in the backend terminal**, so you can copy the code from there.
    To send real emails (needed on the live website):
    1. Make a free account at **brevo.com** (300 emails a day).
-   2. **Senders, Domains & IPs → Senders → Add a sender** with your Gmail address, and click the link Brevo emails you.
-   3. **SMTP & API → API Keys → Generate a new API key**. Put it in `BREVO_API_KEY=`, and your sender address in `EMAIL_FROM=`.
+   2. **Senders, Domains & IPs → Senders → Add a sender** with the team's sending address `pums.admin@gmail.com`, and click the link Brevo emails you.
+   3. **SMTP & API → API Keys → Generate a new API key**. Put it in `BREVO_API_KEY=`, and the sender address in `EMAIL_FROM=pums.admin@gmail.com`.
    4. `APP_URL=` is the website address used for the buttons in the emails (the Render website address when the site is live).
-   5. `SUPPORT_EMAIL=pums.admins@gmail.com` is where new problems from the **Support** form are emailed (it is already in `.env.example`; add the same line on Render under **Environment**).
+   5. `SUPPORT_EMAIL=pums.admins@gmail.com` (the admins' inbox) is where new problems from the **Support** form are emailed (it is already in `.env.example`; add the same line on Render under **Environment**).
+      Keep the sender (`EMAIL_FROM`) and this inbox **different**: Gmail does not put an email that was sent from an address to that same address in the inbox.
 
 > `backend/.env` holds your passwords and keys. It is in `.gitignore`: **never** upload it to GitHub, and never paste real values into `.env.example`.
 
@@ -131,7 +132,7 @@ npm install
 npm run dev
 ```
 
-✅ **Check:** open **http://localhost:5173**. Pick the **Admin** tab, type `PUMSadmin` / `<staff password>` → **Log in**. The dashboard appears with numbers and charts.
+✅ **Check:** open **http://localhost:5173**. Pick the **Admin** tab, type `PUMSadmin` (or the admin email `pums.admins@gmail.com`) / `<staff password>` → **Log in**. The dashboard appears with numbers and charts.
 
 ---
 
@@ -231,6 +232,8 @@ the address in `index.html`, `robots.txt` and `sitemap.xml`, and add the new dom
 | `Connected, but the project tables/functions are missing` | SQL files not run on this database | Do Step 1 (on the `postgres` database) |
 | `Port 5000 is already in use` | The backend is already running in another terminal | Close the other terminal (Ctrl + C) or change `PORT` |
 | Website says **"Cannot reach the server"** | Backend not running | Start it (Step 3) |
+| Admin login works with `PUMSadmin` but **not with the email** `pums.admins@gmail.com` | The database was made before 3 Dec 2026, so the admin has the old email | Run once in pgAdmin / the Supabase SQL Editor: `UPDATE users SET email = 'pums.admins@gmail.com' WHERE username = 'PUMSadmin';` |
+| Support problems show on the admin **Support** page but **not in the pums.admins@gmail.com inbox** | The emails are sent *from* the same address they go *to*. Gmail hides or spam-files such "sent to yourself" emails | Send from the team's other address: verify `pums.admin@gmail.com` in Brevo (**Senders → Add a sender**), then set `EMAIL_FROM=pums.admin@gmail.com` in `backend/.env` and on Render. The backend start message warns when the two are the same. |
 | Login says **"Wrong email/username or password"** | Sample data not loaded, staff password not set, or typo | Run `04_sample_data.sql`, then `npm run staff:password` in `backend`; demo logins are `PUMSadmin` / `<staff password>` (Admin tab) and `sumaiya.khanam` / `customer123` (Customer tab) |
 | Website blank / errors after changing `.env` | Vite reads `.env` only at start | Stop (Ctrl + C) and `npm run dev` again |
 | Opened `http://127.0.0.1:5173` and requests fail | The API only allows `localhost:5173` | Use **http://localhost:5173** or add it to `CLIENT_URL` |

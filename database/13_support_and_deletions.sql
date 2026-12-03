@@ -7,7 +7,7 @@
 -- support_tickets: the "Support" form on the first page. Anybody (customer or not)
 --   describes a problem, can attach one picture or PDF, and confirms their email
 --   with a 4-digit code. Then the ticket is Open: it is emailed to the office
---   (pums.admins@gmail.com) and shows on the admin "Support" page. When an admin
+--   (SUPPORT_EMAIL, pums.admins@gmail.com) and shows on the admin "Support" page. When an admin
 --   marks it Solved, the person gets the admin's reply by email.
 --
 -- deleted_customers: the customer numbers an admin deleted for ever

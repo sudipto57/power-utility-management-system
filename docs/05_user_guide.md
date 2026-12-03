@@ -22,7 +22,7 @@ Open http://localhost:5173. The first page has the login card on the right.
 Admins land on the **Admin panel**; customers land on the **Customer portal**. Each role only sees its own menu.
 The top of the first page shows a **live clock** (today's date and the time). Scroll down for the Vision, the Overview (search box + category buttons), the **Bill estimator**, How it works, the FAQ, **Support** and contact details.
 
-- **Support** (also in the top menu and under Explore at the bottom): anybody can describe a problem and attach one photo or PDF (2 MB). Press **Send my problem** and the problem goes straight to the office (no email code) (`pums.admins@gmail.com` and the admin **Support** page) with a ticket number like SUP-2026-001. When the office solves it, the reply arrives by email.
+- **Support** (also in the top menu and under Explore at the bottom): anybody can describe a problem and attach one photo or PDF (2 MB). Press **Send my problem** and the problem goes straight to the office (no email code) (the admins' inbox `pums.admins@gmail.com` and the admin **Support** page) with a ticket number like SUP-2026-001. When the office solves it, the reply arrives by email.
 
 - **Bill estimator**: pick Residential / Commercial and Single / Three Phase, type the units (or use the slider). The estimate comes from the database bill function, slab by slab.
 - **▶ Watch demo** (next to *Explore services* and in *How it works*): a one-minute video tour of the website (updated 29 Nov 2026: password-only customer login, energy tips, dashboard Refresh).
@@ -94,7 +94,7 @@ On every page (Admin and Customer):
 - A bill that becomes **Overdue** gets a **5 % late fee** once, automatically. The bill shows it under the total. **Waive late fee** (on the bill, with a reason) cancels it.
 - **Paid online:** when a customer uses *Pay now*, the bill shows **Check** and a green box *The customer paid … online* with the method and transaction reference. Check the money arrived, then **Confirm payment** (the bill becomes Paid, the customer gets the receipt) or **Not received** (optional note; the bill stays unpaid). The **Paid online** chip lists every bill waiting for this.
 - **Send due reminders** puts a message in the inbox of every customer whose bill is overdue or due in the next 3 days (and emails them). Pressing it again within 3 days does not remind the same bill twice.
-- Open a bill to see the printable invoice → **Print** (or *Save as PDF* in the print window). The printed copy keeps the logo and colours and fits on **one A4 page** (the print window picks A4 by itself).
+- Open a bill to see the printable invoice → **Print** (or *Save as PDF* in the print window). The printed copy keeps the logo and colours and fits on **one A4 page** (the print window picks A4 by itself). The top line shows the print date and time at the left and the page name at the right, lined up with the bill; receipts print the same way.
 
 ![Generate bill](screenshots/24_generate_bill.jpg)
 ![Bill](screenshots/25_bill_with_late_fee.jpg)
@@ -139,7 +139,7 @@ Totals (billed, collected, outstanding, VAT), customers by type, **top customers
 - **My Payments**: every payment (being checked, completed, not received) with totals. **Receipt** opens a printable receipt with a *PAID* stamp (*Print / Save as PDF*).
 - **My Statement**: all your bills and payments in date order with the balance after each one.
 - **My Requests → New request**: choose what it is about, how urgent, describe it. Follow the progress bar (Pending → In Progress → Resolved) and staff replies. While it is open you can **reply** to the office at the bottom of *Updates*.
-- **My Profile**: contact details and meters (the meter numbers roll up like a real meter). Press the camera button on your picture to add or change your **profile picture**.
+- **My Profile**: contact details and meters (the meter numbers roll up like a real meter). Press the camera button on your picture to add or change your **profile picture**; it also shows next to your name in the top bar.
 - **Give Feedback** (also at the bottom of the first page, no login needed): choose 1-5 stars and a topic, write what you think. Each message is emailed to the team.
   - **Edit my details**: change your **name and address** straight away.
   - **Request a change**: a new **email, phone number, customer type** or a meter's **connection type** needs the office's OK. The request appears under **My change requests** as *Pending*, then *Approved* or *Rejected* (with the office's note). You also get an email with the answer.

@@ -107,7 +107,7 @@ Base URL: `http://localhost:5000/api`
 | GET | `/bills/:id` | | + reading, payments, adjustments, `late_fee` (the penalty), `penalty_percent`, `waived`, `amount_due`, paid amount, balance (from the view `bill_balance`), `unit_rate` (the band rate of every unit), `waiting_payments` |
 | GET | `/bills/billable?page=&limit=` | | **New (9 Dec 2026).** Verified readings without a bill, newest first: `period_start`, `period_end`, `days`, `bill_month`, `due_date` and `full_month` (1st to the last day of one month). One page at a time: `limit` 500 by default, at most 1,000; the answer has `meta: { page, limit, total }` |
 | POST | `/bills/preview` | `{ "reading_id": "...", "part_month": false }` | calculates, saves nothing: amounts, `unit_rate`, billing period, `days`, `part_month`, `due_date`. **400** `NOT_FULL_MONTH` when the period is not one full month and `part_month` is not `true` |
-| POST | `/bills/generate` | `{ "reading_id": "...", "part_month": false }` | one full month, or a **part-month** bill when `part_month` is `true` (fixed charge × days / 30, band chosen for the units of a 30-day month: `calculate_part_month_bill()`), so no units are lost. Due on the 10th of the next month (10 days from today when that day has passed); **409** if already billed |
+| POST | `/bills/generate` | `{ "reading_id": "...", "part_month": false }` | one full month, or a **part-month** bill when `part_month` is `true` (fixed charge × days / 30, band chosen for the units of a 30-day month: `calculate_part_month_bill()`), so no units are lost. Due 10 days after the period ends: the 10th of the next month for a full month (10 days from today when that day has passed); **409** if already billed |
 | POST | `/bills/:id/mark-paid` | `{ "method": "Cash", "reference": "", "payment_date": "" }` (all optional) | records a payment for the balance (late fee included) → status Paid; **409** if already paid, or while an online payment waits |
 | POST | `/bills/:id/mark-unpaid` | | deletes the Completed payments → Unpaid / Overdue (Failed ones stay as history) |
 | POST | `/bills/:id/waive-late-fee` | `{ "reason": "..." }` | **New (file 11).** Cancels the penalty (late fee; a `Waiver` row in `bill_adjustments`). **409** if the bill has no penalty or it is already waived |
@@ -118,13 +118,13 @@ Base URL: `http://localhost:5000/api`
 
 ## Penalty (9 Dec 2026) - admin
 
-A bill not paid by the 10th gets a penalty: `rate_percent` % of the bill amount (`penalty_settings`, file 15).
+A bill not paid by its due date gets a penalty: `rate_percent` % of the bill amount (`penalty_settings`, file 15).
 
 | Method | URL | Body / query | Notes |
 | --- | --- | --- | --- |
-| GET | `/penalties?page=&limit=` | | runs `check_overdue_bills()` first. `{ settings: { rate_percent, red_zone_months }, totals, bills (ONE PAGE of bills with a penalty, newest first, + notice: Sent / No email / Earlier / null = not yet), bills_page: { page, limit, total }, red_zone (the 100 worst customers) }`. `limit` 50 by default, at most 200 |
-| PUT | `/penalties/settings` | `{ "rate_percent": 5, "red_zone_months": 3 }` | rate 0 to 50 (0 = no new penalties), red zone 2 to 12 months. An empty or missing rate is refused (**400**), it never becomes 0. A new rate is used for the next penalties only |
-| POST | `/penalties/check` | | adds the penalties that are due and sends the emails + inbox messages (each one only once, `penalty_notices`) for bills that still have money to pay. Penalties from before `15` was installed are never emailed. A send that stopped half way is tried again after 15 minutes. Answer `{ penalties, red_zone }`. The backend also does this when it starts and every 30 minutes |
+| GET | `/penalties?page=&limit=` | | runs `check_overdue_bills()` first. `{ settings: { rate_percent, red_zone_months }, totals, bills (ONE PAGE of bills with a penalty, newest first, + notice: Sent / Trying again / Failed / No email / Earlier / null = not yet), bills_page: { page, limit, total }, red_zone (the 100 worst customers) }`. `limit` 50 by default, at most 200 |
+| PUT | `/penalties/settings` | `{ "rate_percent": 5, "red_zone_months": 3 }` | rate 0 to 50 (0 = no penalties: bills that become late while it is 0 never get one), red zone 2 to 12 months. An empty or missing rate is refused (**400**), it never becomes 0. A new rate is used for the next penalties only: bills that are already late get the old rate first |
+| POST | `/penalties/check` | | adds the penalties that are due and sends the emails + inbox messages (each one only once, `penalty_notices`) for bills that still have money to pay. Penalties from before `15` was installed are never emailed. A send that stopped half way is tried again after 15 minutes; an email that the email service did not take is tried again later, 6 tries in about 3 days. After 3 failed emails in a row a check sends no more emails (the inbox messages are still saved). Answer `{ penalties, red_zone, emails_sent, emails_waiting, emails_failed }`: the notices it worked on, and what happened to their emails (waiting = tried again later, failed = given up). The backend also does this when it starts and every 30 minutes |
 
 ## Complaint management (feature 13) - admin
 

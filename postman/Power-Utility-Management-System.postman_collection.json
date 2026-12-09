@@ -6587,7 +6587,7 @@
     },
     {
       "name": "19. Penalty",
-      "description": "Bills not paid by the 10th get a penalty (% of the bill amount). Needs database/15_band_rates_and_penalties.sql.",
+      "description": "Bills not paid by their due date get a penalty (% of the bill amount). Needs database/15_band_rates_and_penalties.sql.",
       "item": [
         {
           "name": "Penalty page (rate, bills, red zone)",
@@ -6841,7 +6841,7 @@
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
                   "const d = pm.response.json().data;",
-                  "pm.test(\"Says how many emails went out\", () => pm.expect(d).to.have.keys(\"penalties\", \"red_zone\"));"
+                  "pm.test(\"Says how many emails went out\", () => pm.expect(d).to.have.keys(\"penalties\", \"red_zone\", \"emails_sent\", \"emails_waiting\", \"emails_failed\"));"
                 ]
               }
             }

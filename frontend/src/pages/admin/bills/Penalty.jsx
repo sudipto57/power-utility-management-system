@@ -15,6 +15,33 @@ import FormError from '../../../components/common/FormError';
 import { PageSkeleton } from '../../../components/common/Skeleton';
 import { Field, Input } from '../../../components/common/FormField';
 import { formatDate, formatMoney, formatMonth, formatNumber } from '../../../utils/format';
+import { describePenaltyCheck } from '../../../utils/penaltyCheck';
+
+// What the "Email" column means, shown when the mouse is on it
+const NOTICE_HINTS = {
+  Earlier: 'From before penalty emails started',
+  'No email': 'This customer has no email address. The message is in their inbox on the website',
+  'Trying again': 'The email did not go out. It is tried again automatically',
+  Failed: 'The email did not go out and is not tried again. Please contact the customer',
+};
+const NOTICE_PROBLEMS = ['Trying again', 'Failed'];
+
+/** One cell of the "Email" column: Sent, one of the notices above, or Not yet. */
+function NoticeCell({ notice }) {
+  if (notice === 'Sent') {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+        <Icon name="check" className="h-3.5 w-3.5" /> Sent
+      </span>
+    );
+  }
+  const tone = NOTICE_PROBLEMS.includes(notice) ? 'font-semibold text-rose-600' : 'text-sand-500';
+  return (
+    <span className={`text-xs ${tone}`} title={NOTICE_HINTS[notice]}>
+      {notice || 'Not yet'}
+    </span>
+  );
+}
 
 /** The penalty rate and the red zone rule. A new rate is used for the next penalties only. */
 function SettingsCard({ settings, onSaved }) {
@@ -43,10 +70,10 @@ function SettingsCard({ settings, onSaved }) {
     <Card title="Penalty rules" className="animate-fade-up" style={{ animationDelay: '60ms' }}>
       <div className="space-y-4">
         <p className="rounded-xl bg-sand-50 p-3 text-xs leading-relaxed text-sand-600">
-          Customers pay every bill from the <b className="text-sand-800">1st to the 10th</b> of the next month. A bill
-          not paid by then gets a penalty: a percentage of the bill amount, added once.
+          A bill for a full month is due on the <b className="text-sand-800">10th</b> of the next month. A bill not paid
+          by its due date gets a penalty: a percentage of the bill amount, added once.
         </p>
-        <Field label="Penalty rate (% of the bill amount)" required hint="0 to 50. 0 = no new penalties">
+        <Field label="Penalty rate (% of the bill amount)" required hint="0 to 50. 0 = no penalties: bills that become late while it is 0 never get one">
           <Input type="number" min="0" max="50" step="0.5" value={rate} onChange={(e) => setRate(e.target.value)} />
         </Field>
         <Field label="Red zone after (months in a row)" required hint="Penalties this many months in a row send a red zone notice">
@@ -81,12 +108,9 @@ export default function Penalty() {
   const handleCheck = async () => {
     setChecking(true);
     try {
-      const result = await checkPenalties();
-      toast.success(
-        result.penalties || result.red_zone
-          ? `${formatNumber(result.penalties)} penalty and ${formatNumber(result.red_zone)} red zone email(s) sent`
-          : 'Everything is up to date: no new penalties'
-      );
+      const { ok, text } = describePenaltyCheck(await checkPenalties());
+      if (ok) toast.success(text);
+      else toast.error(text);
       reload();
     } catch (err) {
       toast.error(err.message);
@@ -138,21 +162,7 @@ export default function Penalty() {
         ),
     },
     { key: 'status', header: 'Status', render: (b) => <StatusBadge status={b.waived >= b.late_fee ? 'Waived' : b.status} /> },
-    {
-      key: 'notice',
-      header: 'Email',
-      // Sent | No email (no address, or it failed) | Earlier (a penalty from before the emails started) | Not yet
-      render: (b) =>
-        b.notice === 'Sent' ? (
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-            <Icon name="check" className="h-3.5 w-3.5" /> Sent
-          </span>
-        ) : (
-          <span className="text-xs text-sand-500" title={b.notice === 'Earlier' ? 'From before penalty emails started' : undefined}>
-            {b.notice || 'Not yet'}
-          </span>
-        ),
-    },
+    { key: 'notice', header: 'Email', render: (b) => <NoticeCell notice={b.notice} /> },
   ];
 
   const redZoneColumns = [
@@ -185,7 +195,7 @@ export default function Penalty() {
       <PageHeader
         back="/admin/bills"
         title="Penalty"
-        subtitle="Bills not paid by the 10th get a penalty. Customers get an email for each penalty, and a red zone notice when it happens month after month."
+        subtitle="Bills not paid by their due date get a penalty. Customers get an email for each penalty, and a red zone notice when it happens month after month."
         actions={
           <Button variant="secondary" icon="refresh" loading={checking} onClick={handleCheck}>
             Check now and email

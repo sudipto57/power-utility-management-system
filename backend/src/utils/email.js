@@ -11,10 +11,20 @@ import env from '../config/env.js';
  * sendEmail({ to, name, subject, html, replyTo, attachments })
  * attachments (optional) = [{ name: 'photo.png', content: '<base64 text>' }]
  * Never throws: an email problem must not break signing up or generating a bill.
- * Returns true when the email was sent (or printed in the terminal on your computer), false if it failed.
+ * Returns true when the email was sent (or printed in the terminal on your computer), false if it was not.
  */
-export async function sendEmail({ to, name, subject, html, replyTo, attachments }) {
-  if (!to) return false;
+export async function sendEmail(email) {
+  return (await trySendEmail(email)) === 'sent';
+}
+
+/**
+ * The same as sendEmail(), for callers that try again later. Never throws. Returns
+ *   'sent'       the email went out (or was printed in the terminal on your computer)
+ *   'no address' there is nobody to send it to: trying again never helps
+ *   'failed'     the email service did not take it: worth trying again
+ */
+export async function trySendEmail({ to, name, subject, html, replyTo, attachments }) {
+  if (!to) return 'no address';
 
   if (!env.email.brevoApiKey || !env.email.from) {
     console.log(`\n[email] Not sent (no BREVO_API_KEY / EMAIL_FROM in .env). It would go to ${to}:`);
@@ -23,14 +33,14 @@ export async function sendEmail({ to, name, subject, html, replyTo, attachments 
     console.log(`        ${htmlToText(html)}\n`);
     // On your computer, printing counts as "sent" (you read the code in the terminal).
     // On the live website nobody reads the terminal, so tell the page the email did not go out.
-    return !env.isProduction;
+    return env.isProduction ? 'failed' : 'sent';
   }
 
   // The made-up sample customers have @example.com addresses: they can never get an email,
   // and Brevo would only count them as bounced, so they are skipped.
   if (/@example\.com$/i.test(to)) {
     console.log(`[email] Skipped ${to}: a made-up sample address`);
-    return false;
+    return 'no address';
   }
 
   try {
@@ -50,12 +60,12 @@ export async function sendEmail({ to, name, subject, html, replyTo, attachments 
     });
     if (!response.ok) {
       console.error(`[email] Brevo refused the email to ${to}: ${response.status} ${await response.text()}`);
-      return false;
+      return 'failed';
     }
-    return true;
+    return 'sent';
   } catch (err) {
     console.error(`[email] Could not send the email to ${to}: ${err.message}`);
-    return false;
+    return 'failed';
   }
 }
 
@@ -129,15 +139,15 @@ export function billEmail(bill) {
          <tr><td style="padding:10px 0;border-top:2px solid #0f172a;font-weight:800">Total to pay</td>
              <td style="padding:10px 0;border-top:2px solid #0f172a;text-align:right;font-weight:800;font-size:18px">${formatTaka(bill.total_amount)}</td></tr>
        </table>
-       <p><b>Please pay by ${formatDate(bill.due_date)}</b> (bills are paid from the 1st to the 10th of the month).
-          A bill paid later gets a penalty. You can see and print the bill when you log in.</p>`,
+       <p><b>Please pay by ${formatDate(bill.due_date)}.</b> A bill paid later gets a penalty.
+          You can see and print the bill when you log in.</p>`,
       { label: 'Open my bills', url: `${env.appUrl}/my/bills/${bill.id}` }
     ),
   };
 }
 
 /**
- * Penalty: the bill was not paid by its due date (the 10th), so the office added a penalty.
+ * Penalty: the bill was not paid by its due date, so the office added a penalty.
  * bill = one row from BILL_SELECT (late_fee = the penalty, penalty_percent = its % of the bill).
  */
 export function penaltyEmail(bill) {
@@ -155,7 +165,7 @@ export function penaltyEmail(bill) {
          <tr><td style="padding:10px 0;border-top:2px solid #0f172a;font-weight:800">Now to pay</td>
              <td style="padding:10px 0;border-top:2px solid #0f172a;text-align:right;font-weight:800;font-size:18px">${formatTaka(bill.balance)}</td></tr>
        </table>
-       <p>Please pay as soon as you can. Pay every bill from the 1st to the 10th of the month to avoid a penalty.</p>`,
+       <p>Please pay as soon as you can. Pay every bill by the due date on it to avoid a penalty.</p>`,
       { label: 'Pay my bill', url: `${env.appUrl}/my/bills/${bill.id}` }
     ),
   };
@@ -170,7 +180,7 @@ export function redZoneEmail(customer, months) {
       `<p>Hello ${escapeHtml(customer.full_name)},</p>
        <p>You got a penalty <b>${months} months in a row</b> for paying your electricity bills late.
           The system admins have put your account (${escapeHtml(customer.customer_number)}) in the <b style="color:#e11d48">red zone</b>.</p>
-       <p>Please pay all your open bills now, and pay every new bill from the 1st to the 10th of the month.
+       <p>Please pay all your open bills now, and pay every new bill by the due date on it.
           Your account leaves the red zone when a month goes by without a penalty.</p>`,
       { label: 'Open my bills', url: `${env.appUrl}/my/bills` }
     ),

@@ -76,5 +76,27 @@ export async function customerToken() {
   return body.data.token;
 }
 
+/**
+ * Runs work(calls) while the email service (Brevo) is a fake that answers with this HTTP status.
+ * calls = the addresses that were tried. Nothing ever leaves the computer.
+ */
+export async function withFakeBrevo(status, work) {
+  const realFetch = globalThis.fetch;
+  const realEmail = { ...env.email };
+  const calls = [];
+  Object.assign(env.email, { brevoApiKey: 'fake-key-for-tests', from: 'sender@example.org' });
+  globalThis.fetch = async (url, options) => {
+    if (!String(url).startsWith('https://api.brevo.com/')) return realFetch(url, options);
+    calls.push(JSON.parse(options.body).to[0].email);
+    return new Response('{}', { status });
+  };
+  try {
+    return await work(calls);
+  } finally {
+    globalThis.fetch = realFetch;
+    Object.assign(env.email, realEmail);
+  }
+}
+
 /** The last 4-digit code that was "emailed" (printed, not sent). */
 export const lastPrintedCode = () => printed.join('\n').match(/code: (\d{4})/g)?.at(-1)?.slice(-4);

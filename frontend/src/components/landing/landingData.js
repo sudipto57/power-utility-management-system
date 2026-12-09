@@ -62,7 +62,7 @@ export const SERVICES = [
     title: 'Monthly bills',
     category: 'Billing',
     icon: 'receipt',
-    text: 'One bill per month: every unit at the rate of its band, with tax and the due date (the 10th) added automatically.',
+    text: 'One bill per month: every unit at the rate of its band, with tax and the due date added automatically.',
   },
   {
     title: 'Paid / unpaid tracking',
@@ -109,7 +109,7 @@ export const FAQS = [
   },
   {
     q: 'How is my bill calculated?',
-    a: 'From your meter readings: the units you used in the month × the rate of the band they fall in (the more units, the higher the rate), plus a fixed charge and tax. Pay from the 1st to the 10th of the next month.',
+    a: 'From your meter readings: the units you used in the month × the rate of the band they fall in (the more units, the higher the rate), plus a fixed charge and tax. A bill for a full month is due on the 10th of the next month.',
   },
   {
     q: 'I signed up but I see no bills yet. Why?',

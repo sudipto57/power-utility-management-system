@@ -99,8 +99,8 @@ async function calculateFromReading(db, readingId, { lock = false, partMonth = f
   // A bill normally covers ONE full month (1st to the last day), so the readings are taken
   // on the 1st of each month. Any other period (a new connection, a late reading) is billed
   // only when the admin asks for a part-month bill, so those units are never lost.
-  // Due date: the 10th of the next month (pay from the 1st to the 10th); a bill made after
-  // that day gets 10 days from today. bill_period(): database/15_band_rates_and_penalties.sql
+  // Due date: 10 days after the period ends (the 10th of the next month for a full month); a bill
+  // made after that day gets 10 days from today. bill_period(): database/15_band_rates_and_penalties.sql
   const periodResult = await db.query(
     `SELECT *, (period_end - period_start + 1) AS days,
             to_char(period_end, 'Mon YYYY') AS period_label,
@@ -226,7 +226,7 @@ async function countBillable() {
 }
 
 // POST /api/bills/generate   body: { reading_id, part_month }
-// The due date is always the 10th of the next month (see bill_period() in database/15).
+// The due date comes from bill_period() in database/15: the 10th of the next month for a full month.
 export async function generateBill(req, res) {
   const readingId = requireUuid(req.body?.reading_id, 'reading');
   const partMonth = optionalFlag(req.body?.part_month, 'Part month');

@@ -51,7 +51,7 @@ You already connected Supabase to pgAdmin. We run the SQL files there.
 
 ✅ **Check:** run `SELECT * FROM calculate_bill_amount('Residential', 'Single Phase', 250);`. The total should be **2476.95** (250 kWh × 9.10, + fixed 84, + 5 % VAT).
 
-**Already set up before?** Run **`11_extra_features.sql`**, **`12_customer_inbox.sql`**, **`13_support_and_deletions.sql`**, **`14_profile_photos.sql`** and **`15_band_rates_and_penalties.sql`** once (after 10). Also run **`10_auto_save.sql`** once, and **`09_account_security.sql`** again (it adds the tables for email codes and profile change requests, and the customer login codes). It is safe to run more than once. The backend will not start without it.
+**Already set up before?** Run **`11_extra_features.sql`**, **`12_customer_inbox.sql`**, **`13_support_and_deletions.sql`**, **`14_profile_photos.sql`** and **`15_band_rates_and_penalties.sql`** once (after 10). Also run **`10_auto_save.sql`** once, and **`09_account_security.sql`** again (it adds the tables for email codes and profile change requests, and the customer login codes). It is safe to run more than once. The backend will not start without it. **Ran `15` on 9 Dec 2026?** Run the newest copy once more (10 Dec 2026), before the new backend goes live.
 
 > "relation already exists" error? You skipped 00. Run `00_reset.sql`, then the files above from `01` again.
 
@@ -222,6 +222,7 @@ the address in `index.html`, `robots.txt` and `sitemap.xml`, and add the new dom
 | `[database] ... tables for Support and permanent deletes are missing` | `13_support_and_deletions.sql` not run yet | Run it once in pgAdmin / Supabase SQL Editor |
 | `[database] ... table for profile pictures is missing` | `14_profile_photos.sql` not run yet | Run it once in pgAdmin / Supabase SQL Editor |
 | `[database] ... tables for penalties and monthly bills are missing` | `15_band_rates_and_penalties.sql` not run yet | Run it once in pgAdmin / Supabase SQL Editor (**before** the new backend goes live on Render) |
+| `[database] The penalty tables come from an older copy of database/15_band_rates_and_penalties.sql` | The copy of 9 Dec 2026 was run | Run the newest `15_band_rates_and_penalties.sql` again |
 | Generate bill: *"A bill covers one full month"* | The reading is not on the 1st of a month, or the one before it was not | Take the meter readings on the **1st of each month**. To bill this reading anyway, choose it under **Part-month reading** on the Generate bill page |
 | `[database] The database is missing the newest change for customer login codes` | An older copy of `09_account_security.sql` was run | Run the newest `09_account_security.sql` again |
 | No email arrives | `BREVO_API_KEY` / `EMAIL_FROM` empty or the sender not verified in Brevo | Without a key the email is printed in the backend terminal. With a key, check Brevo → Transactional → Logs |

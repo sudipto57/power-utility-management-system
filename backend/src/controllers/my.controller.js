@@ -117,7 +117,7 @@ export async function getMyDashboard(req, res) {
        GROUP BY 1, 2 ORDER BY month_start DESC LIMIT 6`,
       [customerId]
     ),
-    // Penalties (bills not paid by the 10th) and the red zone: database/15_band_rates_and_penalties.sql
+    // Penalties (bills not paid by their due date) and the red zone: database/15_band_rates_and_penalties.sql
     query(
       `SELECT unpaid_penalty_bills, unpaid_penalty_amount, months_in_a_row, red_zone
        FROM customer_penalty_status WHERE customer_id = $1`,

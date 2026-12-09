@@ -21,6 +21,7 @@ import feedbackRoutes from './routes/feedback.routes.js';
 import activityRoutes from './routes/activity.routes.js';
 import outageRoutes from './routes/outages.routes.js';
 import supportRoutes from './routes/support.routes.js';
+import penaltyRoutes from './routes/penalties.routes.js';
 import { saveAfterChanges } from './utils/saveCustomersToSql.js';
 
 const app = express();
@@ -90,6 +91,7 @@ app.use('/api/feedback', feedbackRoutes); // public feedback form (emailed to th
 app.use('/api/activity', activityRoutes); // activity log (admin)
 app.use('/api/outages', outageRoutes); // planned power cuts (news strip + admin page)
 app.use('/api/support', supportRoutes); // Support form (public) + the admin Support page
+app.use('/api/penalties', penaltyRoutes); // penalty rate, penalised bills, red zone (admin)
 
 app.use(notFound);
 app.use(errorHandler);

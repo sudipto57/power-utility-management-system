@@ -1715,7 +1715,7 @@ ORDER BY v.reading_date, v.meter_number;
 
 -- ---------------------------------------------------------------------
 -- 8. Bills: one per reading, CALCULATED with calculate_bill_amount()
---    period = previous reading date .. day before this reading, due 20 days after the reading.
+--    period = previous reading date .. day before this reading, due on the 10th of the next month (pay from the 1st to the 10th).
 --    15 meters keep their 1 Nov reading unbilled, so "Generate bill" has something to show.
 -- ---------------------------------------------------------------------
 WITH r AS (
@@ -1736,7 +1736,7 @@ todo AS (
 INSERT INTO bills (bill_number, connection_id, billing_period_start, billing_period_end, due_date,
                    fixed_charge, variable_charge, tax_amount, total_amount, status, notes, created_at)
 SELECT 'BILL-2026-' || LPAD(t.n::text, 4, '0'), t.connection_id,
-       COALESCE(t.prev_date, (t.reading_date - INTERVAL '1 month')::date), t.reading_date - 1, t.reading_date + 20,
+       COALESCE(t.prev_date, (t.reading_date - INTERVAL '1 month')::date), t.reading_date - 1, t.reading_date + 9,   -- due on the 10th of the next month
        a.fixed_charge, a.variable_charge, a.tax_amount, a.total_amount, 'Unpaid',
        to_char(t.reading_date - 1, 'Mon YYYY') || ' - ' || t.units || ' kWh',
        (t.reading_date + 2 + TIME '10:00') AT TIME ZONE 'Asia/Dhaka'

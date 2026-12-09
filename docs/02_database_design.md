@@ -1,6 +1,6 @@
 # 2. Database design
 
-PostgreSQL. 23 tables: the team's 13 original tables (files `01` and `02`) and 10 added for the requested features (files `09` to `14`, described further down), plus views, functions and triggers. Primary keys are UUIDs (`uuid_generate_v4()`); people-friendly numbers (CUST-001, MET-0045, BILL-2026-001, PAY-2026-001, REQ-2026-001) are separate UNIQUE columns.
+PostgreSQL. 25 tables: the team's 13 original tables (files `01` and `02`) and 12 added for the requested features (files `09` to `15`, described further down), plus views, functions and triggers. Primary keys are UUIDs (`uuid_generate_v4()`); people-friendly numbers (CUST-001, MET-0045, BILL-2026-001, PAY-2026-001, REQ-2026-001) are separate UNIQUE columns.
 
 ## ER diagram
 
@@ -137,6 +137,8 @@ erDiagram
 | `support_tickets` *(new, file 13)* | Problems sent from the **Support** form on the first page (anybody, with or without an account): name, email, category, subject, problem, one optional picture / PDF (`attachment_data` BYTEA, 2 MB), the admin's reply | `status` CHECK `Unverified` → `Open` → `In Progress` → `Solved`; since 29 Nov 2026 a new problem is saved **Open** at once with its `ticket_number` SUP-2026-### (no email code; the `code_...` columns and `Unverified` are left from the old code step); Solved sends the reply by email |
 | `deleted_customers` *(new, file 13)* | Customer numbers an admin deleted **for ever** (Delete permanently) | only the number, who and when (no personal data); the backend uses it to remove those customers from `04_sample_data.sql` too |
 | `customer_photos` *(new, file 14)* | The profile picture of a customer (one per customer), set by an admin on the customer profile or by the customer on My Profile | `customer_id` is the primary key (CASCADE: deleted with the customer); `photo_type` CHECK jpeg / png / webp; `photo_data` BYTEA, 300 KB at most (CHECK). The website shrinks each picture to a 320 × 320 JPEG first |
+| `penalty_settings` *(new, file 15)* | ONE row (`id` = 1): the penalty rate (% of the bill amount, default 5) and after how many months in a row a customer is in the **red zone** (default 3). Admins change it on the Penalty page | CHECK rate 0 to 50 (0 = no new penalties), red zone 2 to 12 months, `id = 1` |
+| `penalty_notices` *(new, file 15)* | The penalty and red zone emails that were sent, so each customer gets each one only once | `kind` CHECK `Penalty` / `Red zone`; one `Penalty` per bill and one `Red zone` per customer and month (partial UNIQUE indexes); `emailed` = the email really went out |
 | `notifications` *(new, file 12)* | The customer's inbox (the bell): new bill, payment confirmed / not received, reading accepted / rejected, office reply, outage notice for their area, due reminder | belongs to the **customer** (`customer_id`, CASCADE), so a customer who makes a login later still sees it; `kind` CHECK; `is_read`; `ref_id` = the bill / payment / ... it is about (one due reminder per bill every 3 days) |
 
 ## Database logic (the DBMS part)
@@ -147,12 +149,15 @@ erDiagram
 | `check_reading_sequence()` | BEFORE trigger on `meter_readings` | A verified reading's `previous_reading` must equal the last verified `current_reading` |
 | `update_bill_status()` | AFTER trigger on `payments` | Adds up completed payments and sets the bill to Paid / Partially Paid / Unpaid |
 | `check_overdue_bills()` | function | Marks unpaid bills past their due date as Overdue (the API calls it) |
-| `calculate_bill_amount(customer_type, connection_type, units)` | function | Reads the tariff + slabs and returns fixed, variable, tax, total |
+| `calculate_bill_amount(customer_type, connection_type, units)` | function | Reads the tariff, charges every unit at its band rate (`band_rate()`) and returns fixed, variable, tax, total |
+| `band_rate(tariff, units)` *(files 03 and 15)* | function | The price of one unit for a bill of that many units: the rate of the band (slab) the total falls in |
 | `customer_billing_summary` | view | Per customer: bills, billed, paid, outstanding (used by Reports and Customer list) |
 | `connection_consumption` | view | Verified readings with consumption per meter |
 | `log_change()` *(file 11)* | AFTER trigger on 9 tables | Writes the activity log (`audit_log`) |
 | `refresh_bill_status(bill_id)` *(file 11)* | function | Status from total + late fee − waiver − payments: Paid / Overdue / Partially Paid / Unpaid. Called by the triggers on `payments` and `bill_adjustments` |
-| `apply_late_fees(percent = 5)` *(file 11)* | function | Adds a 5 % late fee (`Penalty`) once to every Overdue bill; `check_overdue_bills()` calls it |
+| `apply_late_fees(percent)` *(files 11, 15)* | function | Adds the penalty (`Penalty`, percent % of the **bill amount**) once to every Overdue bill; `check_overdue_bills()` calls it with the rate from `penalty_settings` |
+| `bill_period(connection, reading date)` *(file 15)* | function | The billing period of a reading, whether it is **one full month** (1st to the last day) and the due date (the 10th of the next month) |
+| `customer_penalty_status` *(file 15)* | view | Per customer: months with a penalty, penalties **in a row** (counted back from the latest month), unpaid penalties and `red_zone` |
 | `bill_balance` *(file 11)* | view | Per bill: total, late fee, waived, amount due, paid, balance (used by the bill pages, dashboard and reports) |
 | `customer_statement` *(file 11)* | view | Account statement: bills, late fees, waivers and payments in date order with a **running balance** (`SUM() OVER`) |
 | `unusual_readings` *(file 11)* | view | Readings whose use per day is more than 2× or less than ⅓ of the average of the meter's previous 3 readings (window functions `LAG`, `AVG ... ROWS BETWEEN`) |
@@ -164,10 +169,12 @@ erDiagram
 ## How a bill is calculated
 
 1. Find the active tariff for the customer type + connection type (e.g. *Residential Single Phase*: fixed 84, VAT 5 %). Rates are the Bangladesh BERC tariff of June 2026.
-2. Walk through the slabs: Residential = first 75 units × 5.26, units 76-200 × 8.50, 201-300 × 9.10, 301-400 × 9.62, 401-600 × 15.01, above 600 × 17.35. Commercial = every unit × 15.36.
+2. Find the band the month's units fall in, and charge **every unit** at that band's rate (`band_rate()`, team decision of 9 Dec 2026). Residential bands: 0-75 → 5.26, 76-200 → 8.50, 201-300 → 9.10, 301-400 → 9.62, 401-600 → 15.01, above 600 → 17.35. Commercial = every unit × 15.36.
 3. `tax = (fixed + variable) × 5 %`, `total = fixed + variable + tax`.
 
-Example, 250 kWh residential single phase: 394.50 + 1,062.50 + 455.00 = **1,912.00** → +84 → 1,996.00 → +99.80 VAT → **2,095.80**.
+Example, 250 kWh residential single phase: 250 × 9.10 = **2,275.00** → +84 → 2,359.00 → +117.95 VAT → **2,476.95**. 1,030 kWh three phase: 1,030 × 17.35 = 17,870.50 → +252 → +906.13 VAT → **19,028.63**.
+
+**One bill = one full month.** The readings are taken on the 1st of each month, so a bill covers the 1st to the last day of one month (`bill_period()`); any other period is refused unless the admin bills it as a **part month** (`calculate_part_month_bill()`: fixed charge for the days only, band chosen for a 30-day month). The bill is **due on the 10th** of the next month (pay from the 1st to the 10th).
 
 ## How "Paid / Unpaid" works
 
@@ -182,4 +189,4 @@ The Meter & Usage page uses the newest Pending reading to show *units used so fa
 
 The status is never typed by hand, so it always matches the payments.
 
-**Late fees (file 11).** When a bill becomes Overdue, `check_overdue_bills()` adds a 5 % late fee once (`bill_adjustments`, type `Penalty`). The amount due is then total + late fee. An admin can **waive** it (type `Waiver`, the same amount as a minus). `refresh_bill_status()` counts payments **and** adjustments, so a bill is Paid only when the amount due is paid.
+**Penalties (files 11 and 15).** A bill not paid by the 10th becomes Overdue, and `check_overdue_bills()` adds the penalty once (`bill_adjustments`, type `Penalty`): the rate in `penalty_settings` (5 % by default) of the **bill amount**. The customer gets an email and an inbox message (`backend/src/utils/penalties.js`, `penalty_notices`); a customer with a penalty 3 months in a row (`customer_penalty_status.red_zone`) gets a **red zone** email too. The amount due is then total + penalty. An admin can **waive** it (type `Waiver`, the same amount as a minus). `refresh_bill_status()` counts payments **and** adjustments, so a bill is Paid only when the amount due is paid.

@@ -34,7 +34,7 @@ export default function MyBillDetails() {
           bill.status === 'Paid'
             ? 'This bill is fully paid. Thank you.'
             : bill.late_fee > bill.waived
-              ? 'A late fee was added because the due date has passed. Please pay as soon as you can (Pay now).'
+              ? 'A penalty was added because the bill was not paid by the 10th. Please pay as soon as you can (Pay now).'
               : 'Pay online with Pay now, or at the utility office before the due date.'
         }
         actions={

@@ -4,6 +4,12 @@ import StatusBadge from '../common/StatusBadge';
 import useCountUp from '../../hooks/useCountUp';
 import { formatDate, formatMoney, formatNumber } from '../../utils/format';
 
+// "1,030 kWh × ৳17.35": every unit is charged at the rate of its band (unit_rate comes from the API)
+function energyText(bill) {
+  const units = `${formatNumber(bill.consumption)} kWh`;
+  return bill.unit_rate === null || bill.unit_rate === undefined ? units : `${units} × ${formatMoney(bill.unit_rate)}`;
+}
+
 /** Printable bill. Used by the admin "Bill details" page and the customer "My bill" page. */
 export default function BillInvoice({ bill }) {
   const isPaid = bill.status === 'Paid';
@@ -95,7 +101,7 @@ export default function BillInvoice({ bill }) {
                 <td className="py-3 text-sand-700">
                   Energy charge
                   {bill.consumption !== null && bill.consumption !== undefined && (
-                    <span className="text-sand-500"> ({formatNumber(bill.consumption)} kWh, slab tariff)</span>
+                    <span className="text-sand-500">{` (${energyText(bill)})`}</span>
                   )}
                 </td>
                 <td className="py-3 text-right text-sand-800">{formatMoney(bill.variable_charge)}</td>
@@ -114,16 +120,18 @@ export default function BillInvoice({ bill }) {
                   <span className="hidden print:inline">{formatMoney(bill.total_amount)}</span>
                 </td>
               </tr>
-              {/* Late fee (added by the database when the bill became Overdue) and its waiver */}
+              {/* Penalty (added by the database when the bill became Overdue) and its waiver */}
               {bill.late_fee > 0 && (
                 <tr>
-                  <td className="pt-2 text-sand-500">Late fee</td>
+                  <td className="pt-2 text-sand-500">
+                    Penalty{bill.penalty_percent ? ` (${Number(bill.penalty_percent)}% of the bill)` : ''}
+                  </td>
                   <td className="pt-2 text-right font-semibold text-rose-600">+ {formatMoney(bill.late_fee)}</td>
                 </tr>
               )}
               {bill.waived > 0 && (
                 <tr>
-                  <td className="pt-1 text-sand-500">Late fee waived</td>
+                  <td className="pt-1 text-sand-500">Penalty waived</td>
                   <td className="pt-1 text-right font-semibold text-emerald-600">- {formatMoney(bill.waived)}</td>
                 </tr>
               )}

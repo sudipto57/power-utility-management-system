@@ -2,7 +2,7 @@
 
 | File | What it is |
 | --- | --- |
-| `Power-Utility-Management-System.postman_collection.json` | Every API endpoint (154 requests, 277 automatic checks) in 19 folders |
+| `Power-Utility-Management-System.postman_collection.json` | Every API endpoint (162 requests, 294 automatic checks) in 20 folders |
 | `Local.postman_environment.json` | Variables: `baseUrl`, tokens and saved ids |
 
 ## Use it
@@ -16,7 +16,7 @@
 
 ## Run everything at once
 
-Right-click the collection → **Run collection** → **Run**. Fill in **adminPassword** first (step 4), then run: all 277 checks should be green (*Save now* needs `SAVE_CUSTOMERS_TO_SQL_FILE` on and *Send feedback* needs `BREVO_API_KEY`). The run leaves `tapas.saha` locked: log in as that customer and type the code from the email (or the backend terminal), or use *Forgot password?*, to unlock it.
+Right-click the collection → **Run collection** → **Run**. Fill in **adminPassword** first (step 4), then run: all 294 checks should be green (*Save now* needs `SAVE_CUSTOMERS_TO_SQL_FILE` on and *Send feedback* needs `BREVO_API_KEY`). The run leaves `tapas.saha` locked: log in as that customer and type the code from the email (or the backend terminal), or use *Forgot password?*, to unlock it.
 Running it creates a few test records ("Test Customer", "Temporary Customer"). Run `database/00_reset.sql` … `04_sample_data.sql` again to start fresh (then `npm run staff:password` in `backend`).
 
 ## Folders
@@ -26,7 +26,8 @@ Running it creates a few test records ("Test Customer", "Temporary Customer"). R
 12 Bill estimator (public) · 13 Account security & profile changes (+ login lock) · 14 Feedback (public) · 15 Extra features (activity log, statement, usage alerts, late fees, outage notices, meter replacement) ·
 16 Customer readings, Pay now & inbox (customer readings + Verify, Pay now + confirm / reject, payments and receipts, replies, outage notices on My Dashboard, due reminders, inbox; needs `database/12_customer_inbox.sql`) ·
 17 Support, sign-up rules & permanent delete (country list, wrong phone / reserved username / missing city, Support form (no code), admin Support list, Delete permanently; needs `database/13_support_and_deletions.sql`) ·
-18 Profile pictures & login tabs (customer account on the Admin tab, set / show / fake / remove a profile picture; needs `database/14_profile_photos.sql`)
+18 Profile pictures & login tabs (customer account on the Admin tab, set / show / fake / remove a profile picture; needs `database/14_profile_photos.sql`) ·
+19 Penalty (the Penalty page, wrong rate / red zone (400), save the rules, check now and email, customer blocked (403), penalties on My Dashboard; needs `database/15_band_rates_and_penalties.sql`)
 
 ## Postman desktop (local files)
 

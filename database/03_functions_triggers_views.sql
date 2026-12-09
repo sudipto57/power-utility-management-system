@@ -146,9 +146,27 @@ ORDER BY mr.reading_date DESC;
 -- Remove the old 2-argument version of the bill function (if it exists)
 DROP FUNCTION IF EXISTS calculate_bill_amount(VARCHAR, INTEGER);
 
+-- The price of ONE unit for a bill of p_units: the rate of the band (tariff slab) the
+-- total falls in. ALL units of the bill are charged at that one rate (team decision, 9 Dec 2026).
+--   Example (residential): 160 kWh is in the 76-200 band   -> 8.50 per unit
+--                          1,030 kWh is in "above 600"     -> 17.35 per unit
+CREATE OR REPLACE FUNCTION band_rate(p_tariff_id UUID, p_units INTEGER)
+RETURNS DECIMAL(10,2) AS $$
+    SELECT COALESCE(
+        -- the last band that starts at or below the units
+        (SELECT s.rate_per_unit FROM tariff_slabs s
+         WHERE s.tariff_id = p_tariff_id AND s.start_unit <= p_units
+         ORDER BY s.slab_order DESC LIMIT 1),
+        -- (0 units, or a tariff whose first band starts above 0: the first band)
+        (SELECT s.rate_per_unit FROM tariff_slabs s
+         WHERE s.tariff_id = p_tariff_id
+         ORDER BY s.slab_order LIMIT 1)
+    );
+$$ LANGUAGE sql STABLE;
+
 -- Function to calculate a bill from the tariff tables
---   Example: SELECT * FROM calculate_bill_amount('Residential', 'Single Phase', 250);
---   -> fixed 150.00 | variable 1175.00 | tax 212.00 | total 1537.00
+--   Example: SELECT * FROM calculate_bill_amount('Residential', 'Single Phase', 160);
+--   -> fixed 84.00 | variable 1360.00 (160 x 8.50) | tax 72.20 | total 1516.20
 CREATE OR REPLACE FUNCTION calculate_bill_amount(
     p_customer_type   VARCHAR,
     p_connection_type VARCHAR,
@@ -167,9 +185,6 @@ DECLARE
     v_tax_rate  DECIMAL(5,2);
     v_variable  DECIMAL(12,2) := 0;
     v_tax       DECIMAL(12,2);
-    v_remaining INTEGER := p_consumption;
-    v_units     INTEGER;
-    v_slab      RECORD;
 BEGIN
     IF p_consumption IS NULL OR p_consumption < 0 THEN
         RAISE EXCEPTION 'Consumption must be 0 or more (got %)', p_consumption;
@@ -191,25 +206,8 @@ BEGIN
         RAISE EXCEPTION 'No active tariff found for % / %', p_customer_type, p_connection_type;
     END IF;
 
-    -- 2. Walk through the slabs in order and charge the units that fall in each one
-    FOR v_slab IN
-        SELECT s.start_unit, s.end_unit, s.rate_per_unit
-        FROM tariff_slabs s
-        WHERE s.tariff_id = v_tariff_id
-        ORDER BY s.slab_order
-    LOOP
-        EXIT WHEN v_remaining <= 0;
-
-        IF v_slab.end_unit IS NULL THEN
-            v_units := v_remaining;                       -- last slab: no upper limit
-        ELSE
-            -- slab "0-50" holds 50 units, "51-100" holds 50 units, "101-200" holds 100 units ...
-            v_units := LEAST(v_remaining, v_slab.end_unit - GREATEST(v_slab.start_unit - 1, 0));
-        END IF;
-
-        v_variable  := v_variable + (v_units * v_slab.rate_per_unit);
-        v_remaining := v_remaining - v_units;
-    END LOOP;
+    -- 2. Energy charge: all units x the rate of the band they fall in
+    v_variable := p_consumption * band_rate(v_tariff_id, p_consumption);
 
     -- 3. VAT on (fixed + variable)
     v_tax := ROUND((v_fixed + v_variable) * v_tax_rate / 100, 2);
@@ -322,4 +320,5 @@ ALTER FUNCTION update_updated_at_column() SET search_path = public, pg_temp;
 ALTER FUNCTION check_reading_sequence() SET search_path = public, pg_temp;
 ALTER FUNCTION update_bill_status() SET search_path = public, pg_temp;
 ALTER FUNCTION check_overdue_bills() SET search_path = public, pg_temp;
+ALTER FUNCTION band_rate(UUID, INTEGER) SET search_path = public, pg_temp;
 ALTER FUNCTION calculate_bill_amount(VARCHAR, VARCHAR, INTEGER) SET search_path = public, pg_temp;

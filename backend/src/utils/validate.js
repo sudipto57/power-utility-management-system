@@ -212,6 +212,43 @@ export function requireWholeNumber(value, label, { min = 0, max = MAX_INTEGER } 
   return num;
 }
 
+/**
+ * ?page=&limit= of a long list -> { page, limit, offset }.
+ * A limit above maxLimit is lowered to maxLimit, so one request never returns everything.
+ */
+export function parsePaging(queryParams, { defaultLimit, maxLimit }) {
+  const page = clean(queryParams?.page) === null ? 1 : requireWholeNumber(queryParams.page, 'Page', { min: 1 });
+  const asked = clean(queryParams?.limit) === null ? defaultLimit : requireWholeNumber(queryParams.limit, 'Limit', { min: 1 });
+  const limit = Math.min(asked, maxLimit);
+  return { page, limit, offset: (page - 1) * limit };
+}
+
+/** An optional yes/no field: true or "true" -> true, missing/false/"false" -> false. Anything else is refused. */
+export function optionalFlag(value, label) {
+  if (value === undefined || value === null || value === false || value === 'false') return false;
+  if (value === true || value === 'true') return true;
+  throw new ApiError(400, `${label} must be true or false`);
+}
+
+/** True for a number, or for text that is not empty (so Number() cannot quietly turn null or '' into 0). */
+const isNumberLike = (value) => typeof value === 'number' || (typeof value === 'string' && value.trim() !== '');
+
+/**
+ * The Penalty page settings: { rate_percent, red_zone_months } -> { rate, months }.
+ * An empty or missing rate is refused: Number(null) is 0, and 0 % would switch new penalties off.
+ */
+export function requirePenaltySettings(body) {
+  const rate = isNumberLike(body?.rate_percent) ? Math.round(Number(body.rate_percent) * 100) / 100 : NaN; // 2 decimals
+  if (!Number.isFinite(rate) || rate < 0 || rate > 50) {
+    throw new ApiError(400, 'Penalty rate must be a number from 0 to 50 (%)');
+  }
+  const months = isNumberLike(body?.red_zone_months) ? Number(body.red_zone_months) : NaN;
+  if (!Number.isInteger(months) || months < 2 || months > 12) {
+    throw new ApiError(400, 'Red zone must be a whole number of months from 2 to 12');
+  }
+  return { rate, months };
+}
+
 /** Today's date as 'YYYY-MM-DD' (server local time). */
 export function today() {
   const now = new Date();

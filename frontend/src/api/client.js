@@ -41,8 +41,9 @@ export class ApiRequestError extends Error {
  * apiRequest('/customers', { params: { search: 'john' } })
  * apiRequest('/customers', { method: 'POST', body: { full_name: '...' } })
  * Returns the "data" part of the answer, or throws ApiRequestError with a readable message.
+ * withMeta: true -> { data, meta } (meta = page, limit, total of a long list)
  */
-export async function apiRequest(path, { method = 'GET', body, params } = {}) {
+export async function apiRequest(path, { method = 'GET', body, params, withMeta = false } = {}) {
   const url = new URL(API_URL + path, window.location.origin);
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
@@ -84,7 +85,7 @@ export async function apiRequest(path, { method = 'GET', body, params } = {}) {
     throw new ApiRequestError(payload.message || `Request failed (${response.status})`, response.status, payload.code);
   }
 
-  return payload.data;
+  return withMeta ? { data: payload.data, meta: payload.meta } : payload.data;
 }
 
 /** Downloads a file (e.g. a Support attachment) and returns it as a Blob. */

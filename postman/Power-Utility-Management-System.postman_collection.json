@@ -20,10 +20,11 @@
       "script": {
         "type": "text/javascript",
         "exec": [
-          "// Collection-level script: keeps {{today}} = today's date (YYYY-MM-DD, your computer's date)",
+          "// Collection-level script: keeps {{today}} = today's date and {{firstOfMonth}} = the 1st of this month",
           "const d = new Date();",
           "const pad = (n) => String(n).padStart(2, '0');",
-          "pm.environment.set('today', d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()));"
+          "pm.environment.set('today', d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()));",
+          "pm.environment.set('firstOfMonth', d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-01'); // readings for full-month bills"
         ]
       }
     }
@@ -917,10 +918,10 @@
                 "readings"
               ]
             },
-            "description": "",
+            "description": "On the 1st of the month: a bill covers one full month (the 1st to the last day of last month).",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"connection_id\": \"{{connectionId}}\",\n  \"previous_reading\": 0,\n  \"current_reading\": 120,\n  \"reading_date\": \"{{today}}\",\n  \"notes\": \"First reading\"\n}",
+              "raw": "{\n  \"connection_id\": \"{{connectionId}}\",\n  \"previous_reading\": 0,\n  \"current_reading\": 120,\n  \"reading_date\": \"{{firstOfMonth}}\",\n  \"notes\": \"First reading\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -965,7 +966,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"connection_id\": \"{{connectionId}}\",\n  \"current_reading\": 200,\n  \"reading_date\": \"{{today}}\"\n}",
+              "raw": "{\n  \"connection_id\": \"{{connectionId}}\",\n  \"current_reading\": 200,\n  \"reading_date\": \"{{firstOfMonth}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1029,6 +1030,42 @@
       "name": "6. Bills & Payments",
       "item": [
         {
+          "name": "Readings waiting for a bill (full months)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bills/billable",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bills",
+                "billable"
+              ]
+            },
+            "description": "Only a full month (the 1st to the last day) can be billed: full_month = true."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json().data.find((x) => x.id === pm.environment.get(\"readingId\"));",
+                  "pm.test(\"The new reading is a full month\", () => pm.expect(r && r.full_month).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Preview bill",
           "request": {
             "method": "POST",
@@ -1067,8 +1104,10 @@
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
                   "const b = pm.response.json().data;",
-                  "// Residential single phase, 120 kWh: 75x5.26 + 45x8.50 = 777; fixed 84; VAT 5% = 43.05",
-                  "pm.test(\"Total is 904.05\", () => pm.expect(b.total_amount).to.eql(904.05));"
+                  "// Residential single phase, 120 kWh is in the 76-200 band: 120 x 8.50 = 1,020; fixed 84; VAT 5% = 55.20",
+                  "pm.test(\"Total is 1159.20\", () => pm.expect(b.total_amount).to.eql(1159.2));",
+                  "pm.test(\"Every unit costs 8.50\", () => pm.expect(b.unit_rate).to.eql(8.5));",
+                  "pm.test(\"One full month, from the 1st\", () => pm.expect(b.billing_period_start.slice(8, 10)).to.eql(\"01\"));"
                 ]
               }
             }
@@ -1116,7 +1155,9 @@
                   "pm.environment.set(\"billId\", b.id);",
                   "pm.environment.set(\"billNumber\", b.bill_number);",
                   "pm.test(\"New bill is Unpaid\", () => pm.expect(b.status).to.eql(\"Unpaid\"));",
-                  "pm.test(\"Total is 904.05\", () => pm.expect(b.total_amount).to.eql(904.05));"
+                  "pm.test(\"Total is 1159.20\", () => pm.expect(b.total_amount).to.eql(1159.2));",
+                  "// due on the 10th of this month, or 10 days from today when the 10th has passed",
+                  "pm.test(\"Has a due date\", () => pm.expect(b.due_date).to.match(/^\\d{4}-\\d{2}-\\d{2}/));"
                 ]
               }
             }
@@ -2418,7 +2459,7 @@
                 }
               ]
             },
-            "description": "Residential, Single Phase, 250 kWh: fixed 84 + energy 1,912 + VAT 99.80 = 2,095.80 (same as calculate_bill_amount in pgAdmin).",
+            "description": "Residential, Single Phase, 250 kWh: fixed 84 + energy 2,275 (250 x 9.10) + VAT 117.95 = 2,476.95 (same as calculate_bill_amount in pgAdmin).",
             "auth": {
               "type": "noauth"
             }
@@ -2431,10 +2472,13 @@
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
                   "const d = pm.response.json().data;",
-                  "pm.test(\"Total comes from calculate_bill_amount (৳2,095.80)\", () => pm.expect(d.total_amount).to.eql(2095.8));",
-                  "pm.test(\"Slab amounts add up to the energy charge\", () => {",
-                  "  const sum = d.slabs.reduce((total, s) => total + s.amount, 0);",
-                  "  pm.expect(sum).to.eql(d.variable_charge);",
+                  "// 250 kWh is in the 201-300 band: 250 x 9.10 = 2,275; fixed 84; VAT 5% = 117.95",
+                  "pm.test(\"Total comes from calculate_bill_amount (৳2,476.95)\", () => pm.expect(d.total_amount).to.eql(2476.95));",
+                  "pm.test(\"Every unit at the rate of one band\", () => {",
+                  "  const band = d.slabs.filter((s) => s.applies);",
+                  "  pm.expect(band.length).to.eql(1);",
+                  "  pm.expect(band[0].amount).to.eql(d.variable_charge);",
+                  "  pm.expect(d.unit_rate).to.eql(9.1);",
                   "});"
                 ]
               }
@@ -4187,7 +4231,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"new_meter_number\": \"\",\n  \"old_meter_final_reading\": 150,\n  \"replaced_on\": \"{{today}}\",\n  \"reason\": \"Postman test\"\n}",
+              "raw": "{\n  \"new_meter_number\": \"\",\n  \"old_meter_final_reading\": 150,\n  \"replaced_on\": \"{{firstOfMonth}}\",\n  \"reason\": \"Postman test\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -4658,7 +4702,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"connection_id\": \"{{myConnectionId}}\",\n  \"current_reading\": \"{{myNewReading}}\"\n}",
+              "raw": "{\n  \"connection_id\": \"{{myConnectionId}}\",\n  \"current_reading\": \"{{myNewReading}}\",\n  \"reading_date\": \"{{firstOfMonth}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -6534,6 +6578,349 @@
                 "exec": [
                   "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"photo is null (initials again)\", () => pm.expect(pm.response.json().data.photo).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "19. Penalty",
+      "description": "Bills not paid by the 10th get a penalty (% of the bill amount). Needs database/15_band_rates_and_penalties.sql.",
+      "item": [
+        {
+          "name": "Penalty page (rate, bills, red zone)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/penalties",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "penalties"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.environment.set(\"penaltyRate\", d.settings.rate_percent);",
+                  "pm.environment.set(\"redZoneMonths\", d.settings.red_zone_months);",
+                  "pm.test(\"Has the penalty rules\", () => pm.expect(d.settings.rate_percent).to.be.a(\"number\"));",
+                  "pm.test(\"Every listed bill has a penalty\", () => d.bills.forEach((b) => pm.expect(b.late_fee).to.be.above(0)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Penalty rate of 80 % (expect 400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/penalties/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "penalties",
+                "settings"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rate_percent\": 80,\n  \"red_zone_months\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Red zone after 1 month (expect 400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/penalties/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "penalties",
+                "settings"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rate_percent\": 5,\n  \"red_zone_months\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Save the penalty rules (5 %, red zone after 3 months)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/penalties/settings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "penalties",
+                "settings"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rate_percent\": 5,\n  \"red_zone_months\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Saved\", () => pm.expect(pm.response.json().data.rate_percent).to.eql(5));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check now and email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/penalties/check",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "penalties",
+                "check"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"Says how many emails went out\", () => pm.expect(d).to.have.keys(\"penalties\", \"red_zone\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customer opens the Penalty page (expect 403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/penalties",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "penalties"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My dashboard shows my penalties",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/my/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "my",
+                "dashboard"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customerToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const p = pm.response.json().data.penalty;",
+                  "pm.test(\"Has the penalty box\", () => pm.expect(p).to.have.property(\"red_zone\"));"
                 ]
               }
             }

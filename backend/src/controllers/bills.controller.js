@@ -3,7 +3,16 @@ import { query, withTransaction } from '../config/db.js';
 import ApiError from '../utils/ApiError.js';
 import { generateNumber } from '../utils/generateNumber.js';
 import { BILL_STATUSES, PAYMENT_METHODS } from '../utils/constants.js';
-import { clean, optionalDate, optionalOneOf, optionalText, requireText, requireUuid } from '../utils/validate.js';
+import {
+  clean,
+  optionalDate,
+  optionalFlag,
+  optionalOneOf,
+  optionalText,
+  parsePaging,
+  requireText,
+  requireUuid,
+} from '../utils/validate.js';
 import { billEmail, formatDate, formatTaka, reminderEmail, sendEmail } from '../utils/email.js';
 import { notifyCustomer } from '../utils/notify.js';
 
@@ -20,6 +29,14 @@ export const BILL_SELECT = `
          mr.id AS reading_id, mr.previous_reading, mr.current_reading,
          (mr.current_reading - mr.previous_reading) AS consumption, mr.reading_date,
          bb.late_fee, bb.waived, bb.amount_due, bb.paid_amount, bb.balance,
+         -- price of one unit: only when EVERY unit was charged at that one rate (band price).
+         -- Bills from the old slab price have an average instead, so no rate is shown for them.
+         CASE WHEN ROUND(b.variable_charge / NULLIF(mr.current_reading - mr.previous_reading, 0), 2)
+                     * (mr.current_reading - mr.previous_reading) = b.variable_charge
+              THEN ROUND(b.variable_charge / NULLIF(mr.current_reading - mr.previous_reading, 0), 2)
+         END AS unit_rate,
+         -- and the penalty as % of the bill
+         ROUND(bb.late_fee * 100 / NULLIF(b.total_amount, 0), 1) AS penalty_percent,
          (SELECT COUNT(*) FROM payments w WHERE w.bill_id = b.id AND w.status = 'Pending') AS waiting_payments
   FROM bills b
   JOIN bill_balance bb ON bb.bill_id = b.id
@@ -50,9 +67,11 @@ export async function findBill(id) {
 
 /**
  * Works out a bill for one meter reading WITHOUT saving it.
- * Uses the database function calculate_bill_amount() so the maths lives in one place.
+ * Uses the database functions calculate_bill_amount() (a full month) and
+ * calculate_part_month_bill() (any other period) so the maths lives in one place.
+ * partMonth: the admin chose to bill a reading that is not one full month.
  */
-async function calculateFromReading(db, readingId, { lock = false } = {}) {
+async function calculateFromReading(db, readingId, { lock = false, partMonth = false } = {}) {
   const readingResult = await db.query(
     `SELECT mr.id, mr.connection_id, mr.previous_reading, mr.current_reading, mr.reading_date, mr.status,
             (mr.current_reading - mr.previous_reading) AS consumption,
@@ -76,33 +95,56 @@ async function calculateFromReading(db, readingId, { lock = false } = {}) {
     throw new ApiError(409, `This reading is already billed (${existing.rows[0].bill_number})`, 'ALREADY_BILLED');
   }
 
-  // Billing period: from the previous reading date up to the day before this reading
+  // Billing period: from the previous reading date up to the day before this reading.
+  // A bill normally covers ONE full month (1st to the last day), so the readings are taken
+  // on the 1st of each month. Any other period (a new connection, a late reading) is billed
+  // only when the admin asks for a part-month bill, so those units are never lost.
+  // Due date: the 10th of the next month (pay from the 1st to the 10th); a bill made after
+  // that day gets 10 days from today. bill_period(): database/15_band_rates_and_penalties.sql
   const periodResult = await db.query(
-    `SELECT COALESCE(
-              (SELECT MAX(prev.reading_date) FROM meter_readings prev
-               WHERE prev.connection_id = $1 AND prev.status = 'Verified' AND prev.reading_date < $2::date),
-              ($2::date - INTERVAL '1 month')::date
-            ) AS period_start,
-            ($2::date - 1) AS period_end,
-            to_char(($2::date - 1), 'Mon YYYY') AS period_label`,
+    `SELECT *, (period_end - period_start + 1) AS days,
+            to_char(period_end, 'Mon YYYY') AS period_label,
+            to_char(period_start, 'FMDD Mon YYYY') || ' - ' || to_char(period_end, 'FMDD Mon YYYY') AS dates_label
+     FROM bill_period($1, $2::date)`,
     [reading.connection_id, reading.reading_date]
   );
   const period = periodResult.rows[0];
+  const isPartMonth = !period.full_month;
+  if (isPartMonth && !partMonth) {
+    throw new ApiError(
+      400,
+      `A bill covers one full month, from the 1st to the last day. This reading gives ` +
+        `${formatDate(period.period_start)} – ${formatDate(period.period_end)} (${period.days} days). ` +
+        'Bill it as a part month, and take the next meter reading on the 1st of the month.',
+      'NOT_FULL_MONTH'
+    );
+  }
 
   // The tariff in force at the end of the billing period (not today's), see 11_extra_features.sql
-  const calcResult = await db.query('SELECT * FROM calculate_bill_amount($1, $2, $3, $4::date)', [
-    reading.customer_type,
-    reading.connection_type,
-    reading.consumption,
-    period.period_end,
-  ]);
+  // unit_rate: the band rate every unit of this bill is charged at
+  const calcResult = isPartMonth
+    ? await db.query(
+        `SELECT a.*, ROUND(a.variable_charge / NULLIF($3, 0), 2) AS unit_rate
+         FROM calculate_part_month_bill($1, $2, $3, $4::date, $5::date) a`,
+        [reading.customer_type, reading.connection_type, reading.consumption, period.period_start, period.period_end]
+      )
+    : await db.query(
+        `SELECT a.*, ROUND(a.variable_charge / NULLIF($3, 0), 2) AS unit_rate
+         FROM calculate_bill_amount($1, $2, $3, $4::date) a`,
+        [reading.customer_type, reading.connection_type, reading.consumption, period.period_end]
+      );
   const amounts = calcResult.rows[0];
 
   return {
     reading,
     billing_period_start: period.period_start,
     billing_period_end: period.period_end,
-    notes: `${period.period_label} - ${reading.consumption} kWh`,
+    due_date: period.due_date,
+    days: period.days,
+    part_month: isPartMonth,
+    notes: isPartMonth
+      ? `${period.dates_label} (part month, ${period.days} days) - ${reading.consumption} kWh`
+      : `${period.period_label} - ${reading.consumption} kWh`,
     ...amounts,
   };
 }
@@ -135,26 +177,62 @@ export async function getBill(req, res) {
   res.json({ data: await findBill(id) });
 }
 
-// POST /api/bills/preview   body: { reading_id }   -> shows the amounts, saves nothing
+// POST /api/bills/preview   body: { reading_id, part_month }   -> shows the amounts, saves nothing
+// part_month: true = the admin bills a reading that is not one full month (see calculateFromReading)
 export async function previewBill(req, res) {
   const readingId = requireUuid(req.body?.reading_id, 'reading');
-  const result = await calculateFromReading({ query }, readingId);
+  const partMonth = optionalFlag(req.body?.part_month, 'Part month');
+  const result = await calculateFromReading({ query }, readingId, { partMonth });
   res.json({ data: result });
 }
 
-// POST /api/bills/generate   body: { reading_id, due_date (optional, default today + 20 days) }
+const BILLABLE_PER_PAGE = { defaultLimit: 500, maxLimit: 1000 };
+
+// GET /api/bills/billable?page=&limit=   -> verified readings without a bill, with their billing month.
+// full_month = false: the period is not 1st to last day; an admin bills it as a part month.
+// Answer: { data: [...one page...], meta: { page, limit, total } }
+export async function listBillable(req, res) {
+  const { page, limit, offset } = parsePaging(req.query, BILLABLE_PER_PAGE);
+  const { rows } = await query(
+    `SELECT mr.id, mr.reading_date, (mr.current_reading - mr.previous_reading) AS consumption,
+            meter_number_on(co.id, mr.reading_date) AS meter_number,
+            c.full_name AS customer_name, c.customer_number,
+            p.period_start, p.period_end, p.full_month, p.due_date,
+            (p.period_end - p.period_start + 1) AS days,
+            date_trunc('month', p.period_end)::date AS bill_month,
+            COUNT(*) OVER ()::int AS total_rows
+     FROM meter_readings mr
+     JOIN connections co ON co.id = mr.connection_id
+     JOIN customers c ON c.id = co.customer_id
+     CROSS JOIN LATERAL bill_period(mr.connection_id, mr.reading_date) p
+     WHERE mr.status = 'Verified'
+       AND NOT EXISTS (SELECT 1 FROM bills b WHERE b.connection_id = mr.connection_id AND b.billing_period_end = mr.reading_date - 1)
+     ORDER BY p.period_end DESC, c.full_name, mr.id
+     LIMIT $1 OFFSET $2`,
+    [limit, offset]
+  );
+  const total = rows[0]?.total_rows ?? (offset === 0 ? 0 : await countBillable());
+  res.json({ data: rows.map(({ total_rows: _total, ...row }) => row), meta: { page, limit, total } });
+}
+
+/** How many readings wait for a bill (only needed for a page after the last one). */
+async function countBillable() {
+  const { rows } = await query(
+    `SELECT COUNT(*)::int AS n FROM meter_readings mr
+     WHERE mr.status = 'Verified'
+       AND NOT EXISTS (SELECT 1 FROM bills b WHERE b.connection_id = mr.connection_id AND b.billing_period_end = mr.reading_date - 1)`
+  );
+  return rows[0].n;
+}
+
+// POST /api/bills/generate   body: { reading_id, part_month }
+// The due date is always the 10th of the next month (see bill_period() in database/15).
 export async function generateBill(req, res) {
   const readingId = requireUuid(req.body?.reading_id, 'reading');
-  const dueDate = optionalDate(req.body?.due_date, 'Due date');
+  const partMonth = optionalFlag(req.body?.part_month, 'Part month');
 
   const billId = await withTransaction(async (client) => {
-    const calc = await calculateFromReading(client, readingId, { lock: true });
-
-    const dueResult = await client.query(
-      'SELECT COALESCE($1::date, CURRENT_DATE + 20) AS due_date, COALESCE($1::date, CURRENT_DATE + 20) < CURRENT_DATE AS in_past',
-      [dueDate]
-    );
-    if (dueResult.rows[0].in_past) throw new ApiError(400, 'Due date cannot be in the past');
+    const calc = await calculateFromReading(client, readingId, { lock: true, partMonth });
 
     const billNumber = await generateNumber(client, 'bill');
     const { rows } = await client.query(
@@ -166,7 +244,7 @@ export async function generateBill(req, res) {
         calc.reading.connection_id,
         calc.billing_period_start,
         calc.billing_period_end,
-        dueResult.rows[0].due_date,
+        calc.due_date,
         calc.fixed_charge,
         calc.variable_charge,
         calc.tax_amount,

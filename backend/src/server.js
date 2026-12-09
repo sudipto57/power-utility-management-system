@@ -6,6 +6,7 @@ import env from './config/env.js';
 import pool, { explainDbError } from './config/db.js';
 import app from './app.js';
 import { scheduleSave } from './utils/saveCustomersToSql.js';
+import { runPenaltyCheck } from './utils/penalties.js';
 
 async function checkDatabase() {
   try {
@@ -87,6 +88,16 @@ async function checkDatabase() {
     console.error('           Run database/14_profile_photos.sql once (pgAdmin or the Supabase SQL Editor).\n');
     return false;
   }
+  // 9 Dec 2026: band rate bills, one bill per full month, penalties and the red zone
+  const penalties = await pool.query(
+    `SELECT to_regclass('public.penalty_settings') AS settings_table,
+            to_regprocedure('bill_period(uuid, date)') AS period_function`
+  );
+  if (!penalties.rows[0].settings_table || !penalties.rows[0].period_function) {
+    console.error('\n[database] Connected, but the tables for penalties and monthly bills are missing.');
+    console.error('           Run database/15_band_rates_and_penalties.sql once (pgAdmin or the Supabase SQL Editor).\n');
+    return false;
+  }
   return true;
 }
 
@@ -114,6 +125,16 @@ const server = app.listen(env.port, () => {
   }
   // Catch up: copy any sign-ups made while the backend was off into database/private/website_customers.sql (private, not in GitHub)
   scheduleSave();
+  // Penalties: bills not paid by the 10th get their penalty, and the customers get an email.
+  // Now, then every 30 minutes (unref: the timer never keeps the process alive on its own).
+  const checkPenalties = () =>
+    runPenaltyCheck()
+      .then(({ penalties, red_zone: redZone }) => {
+        if (penalties || redZone) console.log(`[penalties] ${penalties} penalty and ${redZone} red zone notice(s) sent`);
+      })
+      .catch((err) => console.error('[penalties] check failed:', err.message));
+  checkPenalties();
+  setInterval(checkPenalties, 30 * 60 * 1000).unref();
 });
 
 server.on('error', (err) => {

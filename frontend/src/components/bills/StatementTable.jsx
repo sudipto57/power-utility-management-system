@@ -7,13 +7,13 @@ import { formatDate, formatMoney } from '../../utils/format';
 // Colour of each kind of line: charges in rose, money paid or taken off in green
 const TYPE_STYLES = {
   Bill: 'bg-sand-100 text-sand-700',
-  'Late fee': 'bg-rose-50 text-rose-700',
+  'Late fee': 'bg-rose-50 text-rose-700', // shown as "Penalty"
   Payment: 'bg-emerald-50 text-emerald-700',
   Waiver: 'bg-emerald-50 text-emerald-700',
 };
 
 /**
- * Account statement: every bill, late fee and payment in date order with the running balance.
+ * Account statement: every bill, penalty (late fee) and payment in date order with the running balance.
  * The running balance is worked out by the database (view customer_statement, a window function).
  * billLink(billId) -> where a bill number links to (admin and customer pages differ).
  */
@@ -25,7 +25,7 @@ export default function StatementTable({ statement, billLink }) {
       header: 'Type',
       render: (l) => (
         <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${TYPE_STYLES[l.entry_type] || TYPE_STYLES.Bill}`}>
-          {l.entry_type}
+          {l.entry_type === 'Late fee' ? 'Penalty' : l.entry_type}
         </span>
       ),
     },

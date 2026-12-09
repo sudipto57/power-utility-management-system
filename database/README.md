@@ -3,7 +3,7 @@
 PostgreSQL scripts for Sparkility. They work on **Supabase** and on a **local PostgreSQL** (pgAdmin 4).
 
 **The original tables are exactly the team's schema.** No table or column was added, removed or renamed in them. Only functions, views, rules (constraints), indexes and sample data were fixed.
-For the account features the team asked for (email confirmation, forgot password, the code for a locked customer login, profile change requests), `09_account_security.sql` **adds two new tables**: `account_codes` and `profile_change_requests`. For the automatic copy of website sign-ups into the private file `database/private/website_customers.sql`, `10_auto_save.sql` adds `sql_file_saves`. For the extra features (activity log, outage notices, meter replacement history), `11_extra_features.sql` adds `audit_log`, `outage_notices` and `meter_replacements`. For the customer inbox, `12_customer_inbox.sql` adds `notifications`. For the Support form and permanent deletes, `13_support_and_deletions.sql` adds `support_tickets` and `deleted_customers`. For profile pictures, `14_profile_photos.sql` adds `customer_photos`.
+For the account features the team asked for (email confirmation, forgot password, the code for a locked customer login, profile change requests), `09_account_security.sql` **adds two new tables**: `account_codes` and `profile_change_requests`. For the automatic copy of website sign-ups into the private file `database/private/website_customers.sql`, `10_auto_save.sql` adds `sql_file_saves`. For the extra features (activity log, outage notices, meter replacement history), `11_extra_features.sql` adds `audit_log`, `outage_notices` and `meter_replacements`. For the customer inbox, `12_customer_inbox.sql` adds `notifications`. For the Support form and permanent deletes, `13_support_and_deletions.sql` adds `support_tickets` and `deleted_customers`. For profile pictures, `14_profile_photos.sql` adds `customer_photos`. For the penalty system, `15_band_rates_and_penalties.sql` adds `penalty_settings` and `penalty_notices`.
 
 ## Run order (pgAdmin → right-click your database → Query Tool → open file → ▶ Execute)
 
@@ -24,6 +24,7 @@ For the account features the team asked for (email confirmation, forgot password
 | 12 | `12_customer_inbox.sql` | **New (21 Nov 2026).** Adds `notifications` (the customer inbox: new bill, payment confirmed / not received, reading accepted / rejected, office reply, outage notice, due reminder), protects it on Supabase | Both (**every** database) |
 | 13 | `13_support_and_deletions.sql` | **New (25 Nov 2026).** Adds `support_tickets` (the Support form on the first page: problem, attachment, admin reply; the old 4-digit email check is no longer used since 29 Nov 2026) and `deleted_customers` (customer numbers deleted for ever, so they also leave `04`), protects them on Supabase | Both (**every** database) |
 | 14 | `14_profile_photos.sql` | **New (27 Nov 2026).** Adds `customer_photos` (one profile picture per customer: a small square JPEG, 300 KB at most; deleted together with the customer), protects it on Supabase | Both (**every** database) |
+| 15 | `15_band_rates_and_penalties.sql` | **New (9 Dec 2026).** Every unit of a bill at the rate of its band (`band_rate()`; `reprice_unsent_bills()` gives the new price only to unpaid bills that were never sent to the customer), one bill per full month due on the 10th (`bill_period()`) or an admin's part-month bill (`calculate_part_month_bill()`), the penalty (% of the bill amount) with `penalty_settings` + `penalty_notices`, the view `customer_penalty_status` (red zone, calendar months in a row). Penalties that already exist when it is installed are marked as done without an email (`mark_existing_penalty_notices()`). Protects them on Supabase | Both (**every** database) |
 
 Run each file once, top to bottom. If anything fails halfway, run `00_reset.sql` and start again from `01`.
 
@@ -34,6 +35,7 @@ Run each file once, top to bottom. If anything fails halfway, run `00_reset.sql`
 **Then run `12_customer_inbox.sql`** (safe to run more than once). The backend will not start without it.
 **Then run `13_support_and_deletions.sql`** (safe to run more than once). The backend will not start without it.
 **Then run `14_profile_photos.sql`** (safe to run more than once). The backend will not start without it.
+**Then run `15_band_rates_and_penalties.sql`** (safe to run more than once). The backend will not start without it.
 
 **See the customers in order:** `SELECT * FROM customers` has **no fixed order** in PostgreSQL. A row that was changed (for example when a login was linked to it) is stored again at the end of the table, so CUST-005 can appear after CUST-201. Nothing is missing. Use `SELECT * FROM customers_in_order;` or add `ORDER BY customer_number`.
 **Ran it before 18 Nov 2026, 5 PM? Run it once more:** the newer copy lets `account_codes` store the customer **login codes**. Running it again is safe: it never undoes a password you changed yourself.
@@ -73,10 +75,10 @@ The backend's error messages for the new rules are in `backend/src/middleware/er
 
 ```sql
 SELECT * FROM calculate_bill_amount('Residential', 'Single Phase', 250);
--- fixed 84.00 | variable 1912.00 | tax 99.80 | total 2095.80
+-- fixed 84.00 | variable 2275.00 | tax 117.95 | total 2476.95
 ```
 
-250 kWh residential = 75 × 5.26 + 125 × 8.50 + 50 × 9.10 = 394.50 + 1,062.50 + 455.00 = 1,912.00 → + 84 fixed = 1,996.00 → + 5 % VAT (99.80) = **2,095.80**
+250 kWh residential = 250 × 9.10 (every unit at the rate of the 201-300 band) = 2,275.00 → + 84 fixed = 2,359.00 → + 5 % VAT (117.95) = **2,476.95**
 
 | Tariff (Tk) | Fixed charge | Energy rate | VAT |
 | --- | --- | --- | --- |

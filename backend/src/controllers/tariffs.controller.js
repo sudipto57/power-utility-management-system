@@ -6,8 +6,9 @@ import { requireOneOf, requireWholeNumber } from '../utils/validate.js';
 
 const MAX_UNITS = 100000;
 
-// How the units are split over the slabs of the active tariff (same rule as calculate_bill_amount)
-const SLAB_SPLIT_SQL = `
+// The price bands of the active tariff, and which band the units fall in (same rule as
+// band_rate() / calculate_bill_amount(): ALL units are charged at the rate of that one band)
+const BANDS_SQL = `
   WITH tariff AS (
     SELECT t.id
     FROM tariffs t
@@ -17,20 +18,20 @@ const SLAB_SPLIT_SQL = `
     ORDER BY t.effective_from DESC
     LIMIT 1
   ),
-  slabs AS (
-    SELECT s.slab_order, s.start_unit, s.end_unit, s.rate_per_unit,
-           s.end_unit - GREATEST(s.start_unit - 1, 0) AS slab_size   -- NULL for the last slab (no limit)
+  bands AS (
+    SELECT s.slab_order, s.start_unit, s.end_unit, s.rate_per_unit
     FROM tariff_slabs s JOIN tariff ON tariff.id = s.tariff_id
   ),
-  filled AS (
-    SELECT *, COALESCE(SUM(slab_size) OVER (ORDER BY slab_order ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING), 0) AS units_before
-    FROM slabs
+  chosen AS (
+    SELECT COALESCE((SELECT MAX(slab_order) FROM bands WHERE start_unit <= $3),
+                    (SELECT MIN(slab_order) FROM bands)) AS slab_order
   )
-  SELECT slab_order, start_unit, end_unit, rate_per_unit,
-         GREATEST(0, LEAST(COALESCE(slab_size, $3 - units_before), $3 - units_before)) AS units,
-         ROUND(GREATEST(0, LEAST(COALESCE(slab_size, $3 - units_before), $3 - units_before)) * rate_per_unit, 2) AS amount
-  FROM filled
-  ORDER BY slab_order`;
+  SELECT b.slab_order, b.start_unit, b.end_unit, b.rate_per_unit,
+         (b.slab_order = chosen.slab_order) AS applies,
+         CASE WHEN b.slab_order = chosen.slab_order THEN $3 ELSE 0 END AS units,
+         CASE WHEN b.slab_order = chosen.slab_order THEN ROUND($3 * b.rate_per_unit, 2) ELSE 0 END AS amount
+  FROM bands b CROSS JOIN chosen
+  ORDER BY b.slab_order`;
 
 /** The price bands of the active tariff, cheapest first: [{ slab_order, start_unit, end_unit, rate_per_unit }] */
 export async function activeSlabs(customerType, connectionType) {
@@ -59,15 +60,17 @@ export async function estimateBill(req, res) {
   // The amounts come from the database bill function, exactly like a real bill
   const [totals, slabs] = await Promise.all([
     query('SELECT * FROM calculate_bill_amount($1, $2, $3)', [customerType, connectionType, units]),
-    query(SLAB_SPLIT_SQL, [customerType, connectionType, units]),
+    query(BANDS_SQL, [customerType, connectionType, units]),
   ]);
+  const band = slabs.rows.find((row) => row.applies);
 
   res.json({
     data: {
       customer_type: customerType,
       connection_type: connectionType,
       units,
-      slabs: slabs.rows,
+      slabs: slabs.rows, // every band; applies = the band these units fall in
+      unit_rate: band ? band.rate_per_unit : null, // the price of every unit
       ...totals.rows[0], // fixed_charge, variable_charge, tax_amount, total_amount
     },
   });

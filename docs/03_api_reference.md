@@ -52,7 +52,7 @@ Base URL: `http://localhost:5000/api`
 
 | Method | URL | Query | Answer |
 | --- | --- | --- | --- |
-| GET | `/tariffs/estimate` | `customer_type` (Residential / Commercial), `connection_type` (Single Phase / Three Phase), `units` (0 - 100000) | `{ units, slabs: [{ slab_order, start_unit, end_unit, rate_per_unit, units, amount }], fixed_charge, variable_charge, tax_amount, total_amount }` — totals from `calculate_bill_amount()` |
+| GET | `/tariffs/estimate` | `customer_type` (Residential / Commercial), `connection_type` (Single Phase / Three Phase), `units` (0 - 100000) | `{ units, unit_rate, slabs: [{ slab_order, start_unit, end_unit, rate_per_unit, applies, units, amount }], fixed_charge, variable_charge, tax_amount, total_amount }` — every unit at the rate of the band it falls in (`applies`); totals from `calculate_bill_amount()` |
 | POST | `/feedback` | `{ "rating": 1-5, "topic": "Website design" / "Bills and payments" / "Login and account" / "Service requests" / "New idea" / "Other", "message": "10-2000 chars", "name"?, "email"? }` (public, 5 per hour per visitor) | `201 { message }`; the message is emailed to `FEEDBACK_EMAIL` (or `EMAIL_FROM`), nothing is saved in the database. `503` if email is not set up |
 
 ## Dashboard (feature 3) - admin
@@ -104,16 +104,27 @@ Base URL: `http://localhost:5000/api`
 | Method | URL | Body / query | Notes |
 | --- | --- | --- | --- |
 | GET | `/bills` | `?search=&status=Overdue&customer_id=&waiting=yes` | runs `check_overdue_bills()` first; `waiting=yes` = a customer paid online and staff must confirm; every bill has `waiting_payments` |
-| GET | `/bills/:id` | | + reading, payments, adjustments, `late_fee`, `waived`, `amount_due`, paid amount, balance (from the view `bill_balance`), `waiting_payments` |
-| POST | `/bills/preview` | `{ "reading_id": "..." }` | calculates, saves nothing |
-| POST | `/bills/generate` | `{ "reading_id": "...", "due_date": "2026-11-25" }` | due date optional (today + 20); **409** if already billed |
+| GET | `/bills/:id` | | + reading, payments, adjustments, `late_fee` (the penalty), `penalty_percent`, `waived`, `amount_due`, paid amount, balance (from the view `bill_balance`), `unit_rate` (the band rate of every unit), `waiting_payments` |
+| GET | `/bills/billable?page=&limit=` | | **New (9 Dec 2026).** Verified readings without a bill, newest first: `period_start`, `period_end`, `days`, `bill_month`, `due_date` and `full_month` (1st to the last day of one month). One page at a time: `limit` 500 by default, at most 1,000; the answer has `meta: { page, limit, total }` |
+| POST | `/bills/preview` | `{ "reading_id": "...", "part_month": false }` | calculates, saves nothing: amounts, `unit_rate`, billing period, `days`, `part_month`, `due_date`. **400** `NOT_FULL_MONTH` when the period is not one full month and `part_month` is not `true` |
+| POST | `/bills/generate` | `{ "reading_id": "...", "part_month": false }` | one full month, or a **part-month** bill when `part_month` is `true` (fixed charge × days / 30, band chosen for the units of a 30-day month: `calculate_part_month_bill()`), so no units are lost. Due on the 10th of the next month (10 days from today when that day has passed); **409** if already billed |
 | POST | `/bills/:id/mark-paid` | `{ "method": "Cash", "reference": "", "payment_date": "" }` (all optional) | records a payment for the balance (late fee included) → status Paid; **409** if already paid, or while an online payment waits |
 | POST | `/bills/:id/mark-unpaid` | | deletes the Completed payments → Unpaid / Overdue (Failed ones stay as history) |
-| POST | `/bills/:id/waive-late-fee` | `{ "reason": "..." }` | **New (file 11).** Cancels the 5% late fee (a `Waiver` row in `bill_adjustments`). **409** if the bill has no late fee or it is already waived |
+| POST | `/bills/:id/waive-late-fee` | `{ "reason": "..." }` | **New (file 11).** Cancels the penalty (late fee; a `Waiver` row in `bill_adjustments`). **409** if the bill has no penalty or it is already waived |
 | POST | `/bills/:id/payments/:paymentId/confirm` | | an online payment (Pending) → Completed; the trigger marks the bill Paid; inbox message with the receipt link |
 | POST | `/bills/:id/payments/:paymentId/reject` | `{ "note" }` (optional) | Pending → Failed (money not received); the bill stays unpaid; inbox message to the customer |
 | POST | `/bills/send-reminders` | | inbox message (+ email when the customer has one) for every bill overdue or due in the next 3 days; one reminder per bill every 3 days. Answer `{ reminded, emailed }` |
 | POST | `/bills/generate` (also) | | adds a "New bill" inbox message for the customer |
+
+## Penalty (9 Dec 2026) - admin
+
+A bill not paid by the 10th gets a penalty: `rate_percent` % of the bill amount (`penalty_settings`, file 15).
+
+| Method | URL | Body / query | Notes |
+| --- | --- | --- | --- |
+| GET | `/penalties?page=&limit=` | | runs `check_overdue_bills()` first. `{ settings: { rate_percent, red_zone_months }, totals, bills (ONE PAGE of bills with a penalty, newest first, + notice: Sent / No email / Earlier / null = not yet), bills_page: { page, limit, total }, red_zone (the 100 worst customers) }`. `limit` 50 by default, at most 200 |
+| PUT | `/penalties/settings` | `{ "rate_percent": 5, "red_zone_months": 3 }` | rate 0 to 50 (0 = no new penalties), red zone 2 to 12 months. An empty or missing rate is refused (**400**), it never becomes 0. A new rate is used for the next penalties only |
+| POST | `/penalties/check` | | adds the penalties that are due and sends the emails + inbox messages (each one only once, `penalty_notices`) for bills that still have money to pay. Penalties from before `15` was installed are never emailed. A send that stopped half way is tried again after 15 minutes. Answer `{ penalties, red_zone }`. The backend also does this when it starts and every 30 minutes |
 
 ## Complaint management (feature 13) - admin
 
@@ -152,7 +163,7 @@ Every query uses the customer id inside the login token, so a customer only ever
 | Method | URL | Body | Answer |
 | --- | --- | --- | --- |
 | GET | `/my/profile` | | profile + connections + `photo` (data URL or `null`) |
-| GET | `/my/dashboard` | | amount due, overdue, open requests, latest bill, kWh per month, `alerts` (overdue / due in 3 days / new since the last login / office replies / payment being checked: `{ tone, text, link, amount }`) and `notices`: outage notices for the customer's area (the first place of the notice area is in their address, or the area is *All areas*) |
+| GET | `/my/dashboard` | | amount due, overdue, open requests, latest bill, kWh per month, `alerts` (overdue / due in 3 days / new since the last login / office replies / payment being checked: `{ tone, text, link, amount }`) `penalty` (`unpaid_penalty_bills`, `unpaid_penalty_amount`, `months_in_a_row`, `red_zone`: the red chips on My Dashboard) and `notices`: outage notices for the customer's area (the first place of the notice area is in their address, or the area is *All areas*) |
 | GET | `/my/bills` | `?status=` | own bills |
 | GET | `/my/bills/:id` | | one own bill (404 for other people's bills) |
 | GET | `/my/statement` | | own account statement (same shape as `/customers/:id/statement`) |

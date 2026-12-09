@@ -7,6 +7,14 @@ import AuthProvider from './context/AuthProvider';
 import ToastProvider from './context/ToastProvider';
 import ThemeProvider from './context/ThemeProvider';
 
+// Speed: switch on the fonts that index.html started downloading (preload), without blocking the first paint
+document.querySelectorAll('link[rel="preload"][as="style"]').forEach((preload) => {
+  const sheet = document.createElement('link');
+  sheet.rel = 'stylesheet';
+  sheet.href = preload.href;
+  document.head.appendChild(sheet);
+});
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>

@@ -27,6 +27,7 @@ const ReadingList = lazy(() => import('./pages/admin/readings/ReadingList'));
 const ReadingEntry = lazy(() => import('./pages/admin/readings/ReadingEntry'));
 const BillList = lazy(() => import('./pages/admin/bills/BillList'));
 const GenerateBill = lazy(() => import('./pages/admin/bills/GenerateBill'));
+const Penalty = lazy(() => import('./pages/admin/bills/Penalty'));
 const BillDetails = lazy(() => import('./pages/admin/bills/BillDetails'));
 const RequestList = lazy(() => import('./pages/admin/requests/RequestList'));
 const RequestDetails = lazy(() => import('./pages/admin/requests/RequestDetails'));
@@ -56,8 +57,9 @@ const MyReceipt = lazy(() => import('./pages/customer/MyReceipt'));
  * Logged-in people go straight to their own home page.
  */
 function HomePage() {
-  const { user, checking } = useAuth();
-  if (checking) return <PageLoader />;
+  const { user } = useAuth();
+  // Speed: no waiting here. A saved login is checked in the background (the free API server can
+  // need up to a minute to wake up), and the person moves to their home page when it answers.
   if (user) return <Navigate to={homePathFor(user)} replace />;
   return <Login />;
 }
@@ -94,6 +96,7 @@ export default function App() {
           <Route path="readings/alerts" element={<UsageAlerts />} />
           <Route path="bills" element={<BillList />} />
           <Route path="bills/generate" element={<GenerateBill />} />
+          <Route path="bills/penalty" element={<Penalty />} />
           <Route path="bills/:id" element={<BillDetails />} />
           <Route path="requests" element={<RequestList />} />
           <Route path="requests/:id" element={<RequestDetails />} />

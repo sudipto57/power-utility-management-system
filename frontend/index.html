@@ -69,9 +69,11 @@
     <link rel="preload" as="image" href="/videos/hero-poster.jpg" media="(min-width: 768px) and (prefers-reduced-motion: no-preference)" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@700;800&display=swap" rel="stylesheet" />
-    <!-- Only the Taka sign (৳) from Noto Sans Bengali: a tiny file, so ৳ looks the same on every computer -->
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@500;600;700;800&text=%E0%A7%B3&display=swap" rel="stylesheet" />
+    <!-- Speed: the fonts start downloading now but do not hold the page back; src/main.jsx switches
+         them on (the page appears at once with the normal system font, then the fonts swap in).
+         Only the Taka sign (৳) comes from Noto Sans Bengali: a tiny file, so ৳ looks the same on every computer. -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@700;800&display=swap" />
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@500;600;700;800&text=%E0%A7%B3&display=swap" />
     <!-- Dark mode: turn it on before the page appears, so there is no white flash (see src/context/ThemeProvider.jsx) -->
     <!-- Security: vercel.json only allows this exact script (its sha256). If you change it, update the hash there. -->
     <script>

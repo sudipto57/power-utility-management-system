@@ -31,20 +31,20 @@ export default function WaiveLateFeeModal({ bill, onClose, onWaived }) {
     <Modal
       open
       onClose={saving ? undefined : onClose}
-      title={`Waive the late fee of ${bill.bill_number}`}
+      title={`Waive the penalty of ${bill.bill_number}`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
           <Button variant="primary" icon="check" loading={saving} onClick={handleSave} disabled={!reason.trim()}>
-            Waive late fee
+            Waive penalty
           </Button>
         </>
       }
     >
       <div className="mb-5 flex items-center justify-between rounded-xl bg-rose-50 px-4 py-3 ring-1 ring-rose-100">
-        <span className="text-sm font-semibold text-rose-800">Late fee to remove</span>
+        <span className="text-sm font-semibold text-rose-800">Penalty to remove</span>
         <span className="text-xl font-extrabold text-rose-700">{formatMoney(bill.late_fee)}</span>
       </div>
       <Field label="Reason" required hint="Saved with the bill and shown in the activity log">

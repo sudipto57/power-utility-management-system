@@ -2,7 +2,7 @@
 // Run: npm test
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatMoney, formatNumber, formatMoneyShort, formatDate, firstName, initials, addDaysISO } from '../src/utils/format.js';
+import { formatMoney, formatNumber, formatMoneyShort, formatDate, formatMonth, firstName, initials, addDaysISO } from '../src/utils/format.js';
 
 describe('money and numbers (Bangladeshi grouping)', () => {
   it('shows Taka with two decimals', () => {
@@ -30,6 +30,11 @@ describe('dates', () => {
   it('formats a date without moving it to another day', () => {
     assert.equal(formatDate('2026-11-05'), '05 Nov 2026');
     assert.equal(formatDate('2026-11-05T23:30:00Z'), '05 Nov 2026');
+  });
+
+  it('writes the month a bill is for', () => {
+    assert.equal(formatMonth('2026-11-01'), 'November 2026');
+    assert.equal(formatMonth(''), '-');
   });
 
   it('shows a dash when there is no date', () => {

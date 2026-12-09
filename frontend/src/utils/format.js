@@ -37,6 +37,14 @@ export function formatDate(value) {
   return `${day} ${MONTHS[Number(month) - 1]} ${year}`;
 }
 
+/** '2026-11-01' -> "November 2026" (the month a bill is for) */
+export function formatMonth(value) {
+  if (!value) return '-';
+  const [year, month] = String(value).slice(0, 10).split('-');
+  const name = new Date(Number(year), Number(month) - 1, 1).toLocaleString('en-GB', { month: 'long' });
+  return `${name} ${year}`;
+}
+
 /** ISO timestamp -> "05 Nov 2026, 14:30" in the user's local time */
 export function formatDateTime(value) {
   if (!value) return '-';

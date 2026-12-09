@@ -55,13 +55,14 @@ export default function Topbar({ user, notifications, onMenu, onLogout }) {
             <span className="text-brand">{name}</span>
           </p>
         </div>
-        {/* Live clock chip (computers and tablets; phones get the row below) */}
-        <div className="hidden items-center gap-2 rounded-full bg-sand-900 px-3 py-1.5 text-xs font-extrabold text-white shadow-md md:flex">
+        {/* Live clock chip (computers and tablets; phones get the row below).
+            Small laptops show only the time, so the greeting next to it keeps its room. */}
+        <div className="hidden shrink-0 items-center gap-2 rounded-full bg-sand-900 px-3 py-1.5 text-xs font-extrabold text-white shadow-md md:flex">
           <span className="h-2 w-2 rounded-full bg-emerald-400" />
-          <span className="lg:hidden">
+          <span className="xl:hidden">
             <LiveClock withDate={false} iconClassName="text-amber-300" />
           </span>
-          <span className="hidden lg:inline">
+          <span className="hidden xl:inline">
             <LiveClock iconClassName="text-amber-300" />
           </span>
         </div>

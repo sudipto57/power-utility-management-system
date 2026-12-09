@@ -18,6 +18,7 @@ const STYLES = {
   Approved: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
   Completed: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
   Failed: 'bg-rose-50 text-rose-700 ring-rose-200',
+  Waived: 'bg-sand-100 text-sand-600 ring-sand-200', // a penalty the office cancelled
   // outage notices (state from the view current_outage_notices)
   'Happening now': 'bg-rose-50 text-rose-700 ring-rose-200',
   Planned: 'bg-amber-50 text-amber-700 ring-amber-200',
@@ -55,6 +56,7 @@ const ICONS = {
   Rejected: 'x',
   Failed: 'x',
   Cancelled: 'x',
+  Waived: 'x',
 };
 
 // Types and priorities (Residential, Low, High ...) keep a small coloured dot

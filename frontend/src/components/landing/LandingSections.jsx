@@ -211,7 +211,7 @@ export function EstimatorSection() {
         <SectionTitle
           eyebrow="Bill estimator"
           title="How much will my bill be?"
-          text="Type the units you use, or count your appliances, and see your bill slab by slab from the real tariffs."
+          text="Type the units you use, or count your appliances, and see your bill from the real tariffs."
         />
         <div className="mt-12">
           <BillCalculator />

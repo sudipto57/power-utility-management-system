@@ -3,6 +3,31 @@
 What changed in Sparkility, newest first. Dates are 2026. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 10 Dec
+
+Run the newest `database/15_band_rates_and_penalties.sql` on every database **before** the new backend starts
+(also when `15` was run on 9 Dec). The backend checks this and does not start without it.
+
+### Fixed
+- **No penalty for a customer who paid online in time.** While the office still has to check the payment the bill gets
+  no penalty and no penalty email. If the office rejects the payment, the penalty is added then.
+- **Penalty emails that fail are tried again**, 6 tries in about 3 days. Before, a failed email was marked as done and
+  *Check now and email* called it sent. The Penalty page now shows *Sent*, *Trying again*, *Failed* or *No email*, and
+  the message after a check counts the emails that really went out. The inbox message is saved only once.
+- **Raising the penalty rate from 0 no longer charges old late bills.** Bills that became late while the rate was 0
+  stay without a penalty (`penalty_settings.penalties_from`), and bills that are already late when a rate is changed
+  get the old rate.
+- **Running `11_extra_features.sql` again no longer brings back the old late fee** (5 % of the unpaid amount). The
+  penalty rules are only in `15` now.
+- **Due date texts.** The website and the emails show the bill's own due date. They said "from the 1st to the 10th"
+  also for part-month bills and bills made late, which are due on another day.
+- **`reprice_unsent_bills()` runs only when `15` is installed for the first time**, and changes only bills that the
+  activity log shows were never made on the website, so never sent to the customer.
+
+### Added
+- 22 tests for the points above, the band edges, the red zone and who may open the penalty pages. The old penalty test
+  found no bill to check and always passed.
+
 ## 9 Dec
 
 ### Changed

@@ -2,7 +2,19 @@
 // They need a separate test database (DB_NAME ending in _test), see helpers.js.
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { ADMIN, CUSTOMER, skipReason, startApi, stopApi, api, sql, adminToken, customerToken, lastPrintedCode } from './helpers.js';
+import {
+  ADMIN,
+  CUSTOMER,
+  skipReason,
+  startApi,
+  stopApi,
+  api,
+  sql,
+  adminToken,
+  customerToken,
+  lastPrintedCode,
+  withFakeBrevo,
+} from './helpers.js';
 
 describe('API', { skip: skipReason }, () => {
   let admin;
@@ -113,6 +125,19 @@ describe('API', { skip: skipReason }, () => {
     it('stops customers from opening admin pages', async () => {
       const { status } = await api('GET', '/customers', { token: customer });
       assert.equal(status, 403);
+    });
+
+    it('lets only admins open and change the penalty pages', async () => {
+      const calls = [
+        ['GET', '/penalties'],
+        ['PUT', '/penalties/settings', { rate_percent: 1, red_zone_months: 2 }],
+        ['POST', '/penalties/check', {}],
+        ['GET', '/bills/billable'],
+      ];
+      for (const [method, path, body] of calls) {
+        assert.equal((await api(method, path, { body })).status, 401, `${method} ${path} without a login`);
+        assert.equal((await api(method, path, { token: customer, body })).status, 403, `${method} ${path} as a customer`);
+      }
     });
 
     it('stops admins from using the customer area', async () => {
@@ -361,6 +386,7 @@ describe('API', { skip: skipReason }, () => {
   });
 
   describe('penalties', () => {
+    const run = Date.now(); // makes the numbers below new each time the tests run on the same database
     let customerId;
 
     before(async () => {
@@ -453,6 +479,179 @@ describe('API', { skip: skipReason }, () => {
       assert.ok((await notice(billId)).done_at);
     });
 
+    it('does not send a notice that another check is sending right now', async () => {
+      const billId = await lateBill();
+      await sql('SELECT check_overdue_bills()');
+      await sql(
+        `INSERT INTO penalty_notices (customer_id, bill_id, kind, bill_month)
+         VALUES ($1, $2, 'Penalty', date_trunc('month', CURRENT_DATE)::date)`,
+        [customerId, billId]
+      );
+      await check();
+      assert.equal(await penaltyMessages(billId), 0);
+      assert.equal((await notice(billId)).done_at, null);
+      await sql('DELETE FROM penalty_notices WHERE bill_id = $1', [billId]);
+      await check(); // leaves nothing open for the next tests
+    });
+
+    /** The "Email" column of the Penalty page for one bill. */
+    const shownNotice = async (billId) => {
+      const { body } = await api('GET', '/penalties?limit=200', { token: admin });
+      return body.data.bills.find((bill) => bill.id === billId).notice;
+    };
+    const tryAgainNow = (billId) =>
+      sql("UPDATE penalty_notices SET next_try_at = NOW() - INTERVAL '1 minute' WHERE bill_id = $1", [billId]);
+
+    it('tries a failed email again later, without a second inbox message', async () => {
+      const billId = await lateBill();
+      await withFakeBrevo(503, async (calls) => {
+        const result = await check();
+        assert.deepEqual(result, { penalties: 1, red_zone: 0, emails_sent: 0, emails_waiting: 1, emails_failed: 0 });
+        assert.equal(calls.length, 1);
+        await check(); // too early to try again
+        assert.equal(calls.length, 1);
+      });
+      assert.equal((await notice(billId)).done_at, null);
+      assert.equal(await penaltyMessages(billId), 1);
+      assert.equal(await shownNotice(billId), 'Trying again');
+
+      await tryAgainNow(billId);
+      await withFakeBrevo(201, async (calls) => {
+        const result = await check();
+        assert.equal(result.emails_sent, 1);
+        assert.deepEqual(calls, ['penalty.check@example.org']);
+        await check();
+        assert.equal(calls.length, 1, 'sent only once');
+      });
+      const saved = await notice(billId);
+      assert.ok(saved.done_at);
+      assert.equal(saved.emailed, true);
+      assert.equal(await penaltyMessages(billId), 1);
+      assert.equal(await shownNotice(billId), 'Sent');
+    });
+
+    it('gives up after the last try and says so', async () => {
+      const billId = await lateBill();
+      await withFakeBrevo(400, async (calls) => {
+        for (let round = 1; round <= 8; round += 1) {
+          await check();
+          await tryAgainNow(billId);
+        }
+        assert.equal(calls.length, 6);
+      });
+      const saved = await notice(billId);
+      assert.ok(saved.done_at);
+      assert.equal(saved.emailed, false);
+      assert.equal(await shownNotice(billId), 'Failed');
+    });
+
+    it('finishes at once when the customer has no real email address', async () => {
+      const billId = await lateBill();
+      await sql("UPDATE customers SET email = 'made.up@example.com' WHERE id = $1", [customerId]);
+      try {
+        await withFakeBrevo(201, async (calls) => {
+          const result = await check();
+          assert.deepEqual(result, { penalties: 1, red_zone: 0, emails_sent: 0, emails_waiting: 0, emails_failed: 0 });
+          assert.equal(calls.length, 0);
+        });
+      } finally {
+        await sql("UPDATE customers SET email = 'penalty.check@example.org' WHERE id = $1", [customerId]);
+      }
+      assert.ok((await notice(billId)).done_at);
+      assert.equal(await shownNotice(billId), 'No email');
+    });
+
+    it('stops calling an email service that is down, but still fills every inbox', async () => {
+      const bills = [];
+      for (let n = 0; n < 5; n += 1) bills.push(await lateBill());
+      await withFakeBrevo(503, async (calls) => {
+        const result = await check();
+        assert.equal(calls.length, 3);
+        assert.deepEqual(result, { penalties: 5, red_zone: 0, emails_sent: 0, emails_waiting: 5, emails_failed: 0 });
+      });
+      for (const billId of bills) assert.equal(await penaltyMessages(billId), 1);
+      const { rows } = await sql('SELECT SUM(failed_tries)::int AS tries FROM penalty_notices WHERE bill_id = ANY($1::uuid[])', [bills]);
+      assert.equal(rows[0].tries, 3, 'only a real try counts');
+
+      for (const billId of bills) await tryAgainNow(billId);
+      await withFakeBrevo(201, async () => assert.equal((await check()).emails_sent, 5));
+      for (const billId of bills) assert.equal(await penaltyMessages(billId), 1);
+    });
+
+    it('gives no penalty for an online payment made in time, unless the office rejects it', async () => {
+      const billId = await lateBill();
+      const payment = await sql(
+        `INSERT INTO payments (payment_number, bill_id, amount, method, payment_date, reference, status)
+         SELECT $2, id, total_amount, 'Mobile Banking', due_date, 'TRX-TEST', 'Pending' FROM bills WHERE id = $1
+         RETURNING id`,
+        [billId, `PAY-T-IN-TIME-${run}`]
+      );
+      await check();
+      assert.equal(await penaltyMessages(billId), 0);
+      const before = await api('GET', `/bills/${billId}`, { token: admin });
+      assert.equal(Number(before.body.data.late_fee), 0);
+
+      const rejected = await api('POST', `/bills/${billId}/payments/${payment.rows[0].id}/reject`, { token: admin, body: {} });
+      assert.equal(rejected.status, 200, rejected.body?.message);
+      assert.ok(Number(rejected.body.data.late_fee) > 0);
+      await check();
+      assert.equal(await penaltyMessages(billId), 1);
+    });
+
+    it('does not ask for money while a late online payment waits for the office', async () => {
+      const billId = await lateBill();
+      await sql('SELECT check_overdue_bills()');
+      await sql(
+        `INSERT INTO payments (payment_number, bill_id, amount, method, payment_date, reference, status)
+         SELECT $2, bill_id, balance, 'Card', CURRENT_DATE, 'TRX-TEST', 'Pending' FROM bill_balance WHERE bill_id = $1`,
+        [billId, `PAY-T-LATE-${run}`]
+      );
+      await check();
+      assert.equal(await penaltyMessages(billId), 0);
+      await sql("UPDATE payments SET status = 'Failed' WHERE bill_id = $1", [billId]);
+      await check();
+      assert.equal(await penaltyMessages(billId), 1);
+    });
+
+    it('sends one red zone notice per month, and tries a failed one again', async () => {
+      const redCustomer = await addCustomer('Red Zone Customer');
+      const connectionId = await addConnection(redCustomer);
+      // 3 late months in a row, long ago
+      for (const [n, start, end] of [
+        [1, '2025-01-01', '2025-01-31'],
+        [2, '2025-02-01', '2025-02-28'],
+        [3, '2025-03-01', '2025-03-31'],
+      ]) {
+        await sql(
+          `INSERT INTO bills (bill_number, connection_id, billing_period_start, billing_period_end, due_date, total_amount)
+           VALUES ($1, $2, $3::date, $4::date, $4::date + 10, 1000)`,
+          [`BILL-T-RED-${run}-${n}`, connectionId, start, end]
+        );
+      }
+      const redMessages = async () =>
+        (await sql("SELECT COUNT(*)::int AS n FROM notifications WHERE customer_id = $1 AND title = 'Red zone notice'", [redCustomer]))
+          .rows[0].n;
+
+      await withFakeBrevo(503, async () => {
+        const result = await check();
+        assert.equal(result.penalties, 3);
+        assert.equal(result.red_zone, 1);
+        assert.equal(result.emails_waiting, 4);
+      });
+      assert.equal(await redMessages(), 1);
+
+      await sql("UPDATE penalty_notices SET next_try_at = NOW() - INTERVAL '1 minute' WHERE customer_id = $1", [redCustomer]);
+      await withFakeBrevo(201, async (calls) => {
+        assert.equal((await check()).emails_sent, 4);
+        assert.equal((await check()).emails_sent, 0);
+        assert.equal(calls.length, 4);
+      });
+      assert.equal(await redMessages(), 1);
+
+      const page = await api('GET', '/penalties', { token: admin });
+      assert.ok(page.body.data.red_zone.some((c) => c.customer_id === redCustomer && c.months_in_a_row === 3));
+    });
+
     it('lists penalised bills one page at a time', async () => {
       const { status, body } = await api('GET', '/penalties?limit=1&page=1', { token: admin });
       assert.equal(status, 200, body.message);
@@ -473,6 +672,7 @@ describe('API', { skip: skipReason }, () => {
     });
 
     it('refuses an empty penalty rate instead of switching penalties off', async () => {
+      const before = await api('GET', '/penalties', { token: admin });
       const { status, body } = await api('PUT', '/penalties/settings', {
         token: admin,
         body: { rate_percent: null, red_zone_months: 3 },
@@ -480,7 +680,25 @@ describe('API', { skip: skipReason }, () => {
       assert.equal(status, 400);
       assert.match(body.message, /Penalty rate/);
       const { rows } = await sql('SELECT rate_percent FROM penalty_settings WHERE id = 1');
-      assert.notEqual(Number(rows[0].rate_percent), 0);
+      assert.equal(Number(rows[0].rate_percent), Number(before.body.data.settings.rate_percent));
+    });
+
+    it('saves new penalty rules, and charges bills that are already late at the old rate', async () => {
+      const before = await api('GET', '/penalties', { token: admin });
+      const { rate_percent: oldRate, red_zone_months: oldMonths } = before.body.data.settings;
+      const billId = await lateBill();
+      const saved = await api('PUT', '/penalties/settings', { token: admin, body: { rate_percent: 7.5, red_zone_months: 4 } });
+      try {
+        assert.equal(saved.status, 200, saved.body?.message);
+        const page = await api('GET', '/penalties', { token: admin });
+        assert.equal(Number(page.body.data.settings.rate_percent), 7.5);
+        assert.equal(page.body.data.settings.red_zone_months, 4);
+        assert.ok(page.body.data.settings.updated_by_name);
+        const bill = await api('GET', `/bills/${billId}`, { token: admin });
+        assert.equal(Number(bill.body.data.penalty_percent), Number(oldRate));
+      } finally {
+        await api('PUT', '/penalties/settings', { token: admin, body: { rate_percent: oldRate, red_zone_months: oldMonths } });
+      }
     });
   });
 });

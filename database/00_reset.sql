@@ -56,7 +56,11 @@ DROP FUNCTION IF EXISTS calculate_bill_amount(VARCHAR, VARCHAR, INTEGER) CASCADE
 DROP FUNCTION IF EXISTS calculate_bill_amount(VARCHAR, VARCHAR, INTEGER, DATE) CASCADE;   -- from 11
 DROP FUNCTION IF EXISTS log_change() CASCADE;                                             -- from 11
 DROP FUNCTION IF EXISTS refresh_bill_status(UUID) CASCADE;                                -- from 11
-DROP FUNCTION IF EXISTS apply_late_fees(NUMERIC) CASCADE;                                 -- from 11
+DROP FUNCTION IF EXISTS apply_late_fees(NUMERIC) CASCADE;                                 -- from 15
+DROP FUNCTION IF EXISTS calculate_part_month_bill(VARCHAR, VARCHAR, INTEGER, DATE, DATE) CASCADE;  -- from 15
+DROP FUNCTION IF EXISTS reprice_unsent_bills() CASCADE;                                   -- from 15
+DROP FUNCTION IF EXISTS mark_existing_penalty_notices() CASCADE;                          -- from 15
+DROP FUNCTION IF EXISTS set_penalties_from() CASCADE;                                     -- from 15
 DROP FUNCTION IF EXISTS expected_previous_reading(UUID, UUID) CASCADE;                    -- from 11
 DROP FUNCTION IF EXISTS meter_number_on(UUID, DATE) CASCADE;                              -- from 11
 DROP FUNCTION IF EXISTS replace_meter(UUID, VARCHAR, INTEGER, INTEGER, DATE, TEXT, UUID) CASCADE;  -- from 11

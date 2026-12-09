@@ -67,7 +67,7 @@ More pages: [docs/05_user_guide.md](docs/05_user_guide.md) and [docs/screenshots
 
 - Activity log written by a database trigger (who changed what, and when)
 - Account statement with a running balance (SQL view)
-- Usage alerts for unusual readings, automatic 5 % late fees and waivers
+- Usage alerts for unusual readings, automatic penalties (5 % of the bill by default) and waivers
 - Outage notices per area and meter replacement history
 
 **Customer portal**

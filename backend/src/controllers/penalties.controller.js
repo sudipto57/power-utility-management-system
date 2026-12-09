@@ -1,5 +1,5 @@
 // The admin "Penalty" page (Bills & Payments -> Penalty).
-// A bill not paid by the 10th of the next month gets a penalty: rate_percent % of the bill amount.
+// A bill not paid by its due date gets a penalty: rate_percent % of the bill amount.
 // Tables penalty_settings + penalty_notices and view customer_penalty_status:
 // database/15_band_rates_and_penalties.sql
 import { query, queryAs } from '../config/db.js';
@@ -30,7 +30,8 @@ export async function getPenalties(req, res) {
               (SELECT COUNT(*)::int FROM bill_balance x WHERE x.late_fee > 0) AS listed_bills
        FROM bill_balance bb WHERE bb.late_fee > bb.waived`
     ),
-    // notice: 'Sent' / 'No email' (done), 'Earlier' (a penalty from before the emails started),
+    // notice: 'Sent', 'No email' (no real address), 'Earlier' (a penalty from before the emails started),
+    //         'Trying again' (the email service did not take it), 'Failed' (it will not be tried again),
     //         null = not sent yet
     query(
       `SELECT b.id, b.bill_number, b.billing_period_start, b.due_date, b.total_amount, b.status,
@@ -38,9 +39,12 @@ export async function getPenalties(req, res) {
               bb.late_fee, bb.waived, bb.balance,
               ROUND(bb.late_fee * 100 / NULLIF(b.total_amount, 0), 1) AS penalty_percent,
               CASE WHEN n.skipped THEN 'Earlier'
-                   WHEN n.done_at IS NULL THEN NULL
                    WHEN n.emailed THEN 'Sent'
-                   ELSE 'No email' END AS notice
+                   -- only a bill that still has a penalty and money to pay is tried again (utils/penalties.js)
+                   WHEN n.failed_tries > 0 AND n.done_at IS NULL AND bb.late_fee > bb.waived AND bb.balance > 0
+                        THEN 'Trying again'
+                   WHEN n.failed_tries > 0 THEN 'Failed'
+                   WHEN n.done_at IS NOT NULL THEN 'No email' END AS notice
        FROM bills b
        JOIN bill_balance bb ON bb.bill_id = b.id
        JOIN connections co ON co.id = b.connection_id
@@ -77,8 +81,10 @@ export async function getPenalties(req, res) {
 
 // PUT /api/penalties/settings   body: { rate_percent, red_zone_months }
 // A new rate is used for the NEXT penalties; penalties already added keep their amount.
+// Bills that became late while the rate was 0 never get one (trigger set_penalties_from() in database/15).
 export async function updatePenaltySettings(req, res) {
   const { rate, months } = requirePenaltySettings(req.body);
+  await query('SELECT check_overdue_bills()'); // bills that are already late still get the old rate
   const { rows } = await queryAs(
     req.user.id,
     `UPDATE penalty_settings SET rate_percent = $1, red_zone_months = $2, updated_by = $3, updated_at = NOW()
@@ -89,6 +95,7 @@ export async function updatePenaltySettings(req, res) {
 }
 
 // POST /api/penalties/check  -> adds due penalties now and emails the customers
+// Answer: { penalties, red_zone, emails_sent, emails_waiting, emails_failed } (see runPenaltyCheck)
 export async function checkPenalties(req, res) {
   res.json({ data: await runPenaltyCheck() });
 }

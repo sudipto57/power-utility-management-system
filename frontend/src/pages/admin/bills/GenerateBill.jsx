@@ -18,6 +18,7 @@ import { formatDate, formatMoney, formatMonth, formatNumber } from '../../../uti
  * A bill normally covers one full month (1st to the last day) and is due on the 10th of the next month.
  * A reading that is not a full month (new connection, late reading) is billed as a PART MONTH,
  * so its units are never lost: fixed charge for the days only, band chosen for a 30-day month.
+ * A part month is due 10 days after its last day, and a bill made late 10 days from today.
  */
 export default function GenerateBill() {
   const [searchParams] = useSearchParams();
@@ -264,7 +265,7 @@ export default function GenerateBill() {
                 )}
                 <p className="mt-4 flex items-center gap-1.5 text-xs text-sand-600">
                   <Icon name="calendar" className="h-4 w-4" />
-                  Due {formatDate(preview.due_date)}: the customer pays from the 1st to the 10th of the next month.
+                  Due {formatDate(preview.due_date)}: a bill paid after this day gets a penalty.
                 </p>
                 <div className="mt-4 flex items-center justify-between rounded-2xl bg-sand-950 px-5 py-4 text-white">
                   <span className="flex items-center gap-2 font-semibold">

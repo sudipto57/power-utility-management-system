@@ -1,7 +1,8 @@
 -- =====================================================================
--- Sparkility - 15_band_rates_and_penalties.sql   (9 Dec 2026)
+-- Sparkility - 15_band_rates_and_penalties.sql   (9 Dec 2026, changed 10 Dec 2026)
 --
 -- Run after 14_profile_photos.sql. Safe to run more than once.
+-- Ran the copy of 9 Dec already? Run this one too: the backend needs its new columns.
 --
 -- 1. BAND RATE BILLS. All units of a bill are charged at the rate of the band
 --    (tariff slab) the total falls in:
@@ -9,22 +10,24 @@
 --      1,030 kWh -> "above 600" band -> 1,030 x 17.35
 --    band_rate() and calculate_bill_amount() are the same as in 03 and 11; they
 --    are repeated here so an EXISTING database gets them without a rebuild.
---    Unpaid bills that were never sent to the customer (no "New bill" message,
---    nothing paid or changed) get the new price too: reprice_unsent_bills().
---    A bill the customer was already sent keeps the amount they were told.
+--    Unpaid bills that were certainly never sent to the customer get the new price
+--    too, ONCE, when this file is installed: reprice_unsent_bills().
+--    A bill the customer was sent, or may have been sent, keeps the amount they were told.
 --
 -- 2. ONE BILL = ONE FULL MONTH. bill_period() gives the period of a reading
 --    (previous reading .. the day before this one), whether it is one full month
---    (1st to the last day) and the due date (the 10th of the next month).
+--    (1st to the last day) and the due date: 10 days after the period ends, so the
+--    10th of the next month for a full month.
 --    The backend makes bills for full months. A reading that is not a full month
 --    (a new connection, a reading taken late, readings from before this change)
 --    can be billed by an admin as a PART-MONTH bill, so its units are never lost:
 --    calculate_part_month_bill() charges the fixed charge for the days only and
 --    picks the band as if the units were used over a 30-day month.
 --
--- 3. PENALTIES (the team's penalty system). Bills are paid from the 1st to the
---    10th of the next month (the backend sets the due date). A bill that is not
---    paid by then gets a penalty: a percentage of the bill amount.
+-- 3. PENALTIES (the team's penalty system). A bill that is not paid by its due date
+--    gets a penalty: a percentage of the bill amount. No penalty for
+--      - a bill the customer paid online in time, while the office still has to confirm it
+--      - a bill that became late while the penalty rate was 0
 --    Adds TWO new tables (the original tables in 01 and 02 are not changed):
 --      penalty_settings : ONE row with the penalty rate (%) and after how many
 --                         months in a row a customer is in the red zone.
@@ -164,10 +167,12 @@ ALTER FUNCTION bill_tariff(VARCHAR, VARCHAR, DATE) SET search_path = public, pg_
 ALTER FUNCTION calculate_bill_amount(VARCHAR, VARCHAR, INTEGER, DATE) SET search_path = public, pg_temp;
 ALTER FUNCTION calculate_part_month_bill(VARCHAR, VARCHAR, INTEGER, DATE, DATE) SET search_path = public, pg_temp;
 
--- New price for unpaid bills that were NEVER SENT to the customer: no "New bill" message in
--- their inbox (generating a bill sends the email and the message together), no payment, no
--- late fee, no waiver. A bill the customer already got keeps the amount they were told,
--- and paid bills keep the price they were paid at. Returns how many bills changed.
+-- New price for unpaid bills that were NEVER SENT to the customer. A bill made on the website is
+-- always sent, so only a bill that the activity log (audit_log) shows was added WITHOUT the
+-- website (by an SQL file, changed_by is empty) counts as never sent, and only with no "New bill"
+-- message, no payment, no penalty and no waiver. A bill from before the activity log is left
+-- alone: nobody can tell whether the customer got it.
+-- Returns how many bills changed. Runs once, in the first-install block at the end of part 3.
 CREATE OR REPLACE FUNCTION reprice_unsent_bills()
 RETURNS INTEGER AS $$
 DECLARE
@@ -196,6 +201,9 @@ BEGIN
           AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.bill_id = ub.id)
           AND NOT EXISTS (SELECT 1 FROM bill_adjustments a WHERE a.bill_id = ub.id)
           AND NOT EXISTS (SELECT 1 FROM notifications nt WHERE nt.ref_id = ub.id AND nt.kind = 'bill')
+          AND EXISTS (SELECT 1 FROM audit_log al
+                      WHERE al.table_name = 'bills' AND al.record_id = ub.id
+                        AND al.action = 'INSERT' AND al.changed_by IS NULL)
     ) AS n
     WHERE n.id = b.id
       AND b.total_amount <> n.total_amount;
@@ -207,8 +215,6 @@ $$ LANGUAGE plpgsql;
 
 ALTER FUNCTION reprice_unsent_bills() SET search_path = public, pg_temp;
 
-SELECT reprice_unsent_bills();
-
 
 -- =====================================================================
 -- 2. One bill = one full month
@@ -217,8 +223,9 @@ SELECT reprice_unsent_bills();
 --   period_end   : the day before this reading
 --   full_month   : TRUE when the period is exactly one month, from the 1st to the last day
 --                  (readings taken on the 1st of each month)
---   due_date     : the 10th of the next month (pay from the 1st to the 10th);
---                  a bill made after that day gets 10 days from today
+--   due_date     : 10 days after the period ends. For a full month that is the 10th of the
+--                  next month (pay from the 1st to the 10th); a part month that ends on
+--                  14 Nov is due on 24 Nov. A bill made after that day gets 10 days from today
 CREATE OR REPLACE FUNCTION bill_period(p_connection_id UUID, p_reading_date DATE)
 RETURNS TABLE(period_start DATE, period_end DATE, full_month BOOLEAN, due_date DATE) AS $$
     WITH d AS (
@@ -258,6 +265,27 @@ INSERT INTO penalty_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
 -- BEFORE this time are never emailed (mark_existing_penalty_notices() below), so installing
 -- this file does not send every customer an email about old penalties, some paid long ago.
 ALTER TABLE penalty_settings ADD COLUMN IF NOT EXISTS notices_since TIMESTAMP WITH TIME ZONE;
+-- Only bills due on or after this day can get a penalty (empty = every bill). Set by the trigger
+-- below when the rate goes from 0 to more than 0: bills that became late while the rate was 0
+-- stay without a penalty for ever, they are not charged afterwards.
+ALTER TABLE penalty_settings ADD COLUMN IF NOT EXISTS penalties_from DATE;
+
+CREATE OR REPLACE FUNCTION set_penalties_from()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF OLD.rate_percent = 0 AND NEW.rate_percent > 0 THEN
+        NEW.penalties_from := CURRENT_DATE;   -- a bill due today is not late yet
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+ALTER FUNCTION set_penalties_from() SET search_path = public, pg_temp;
+
+DROP TRIGGER IF EXISTS trigger_set_penalties_from ON penalty_settings;
+CREATE TRIGGER trigger_set_penalties_from
+BEFORE UPDATE ON penalty_settings
+FOR EACH ROW EXECUTE FUNCTION set_penalties_from();
 
 -- The penalty and red zone emails that were sent (each one only once)
 CREATE TABLE IF NOT EXISTS penalty_notices (
@@ -267,20 +295,29 @@ CREATE TABLE IF NOT EXISTS penalty_notices (
     kind VARCHAR(10) NOT NULL CHECK (kind IN ('Penalty', 'Red zone')),
     bill_month DATE NOT NULL,                             -- the month of the bill (its 1st day)
     emailed BOOLEAN NOT NULL DEFAULT FALSE,               -- TRUE when the email really went out
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()     -- when the notice was claimed (or claimed again)
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()     -- when the notice was claimed
 );
--- done_at : when the email + inbox message were finished. Empty = claimed, still being sent
---           (a claim left empty for 15 minutes is sent again: the server stopped half way).
--- skipped : TRUE for a penalty / red zone from before notices_since: no email was sent on purpose.
+-- done_at      : when the notice was finished: the email went out, the customer has no email
+--                address, or the last try failed. Empty = still being sent, or tried again later.
+-- skipped      : TRUE for a penalty / red zone from before notices_since: no email was sent on purpose.
+-- in_inbox     : TRUE when the customer's inbox message was saved (so a new try adds no second one).
+-- failed_tries : how many times the email service did not take the email.
+-- next_try_at  : not before this time. Empty = 15 minutes after created_at (the server stopped half way).
+--                How often and how long it tries: backend/src/utils/penalties.js
 ALTER TABLE penalty_notices ADD COLUMN IF NOT EXISTS done_at TIMESTAMP WITH TIME ZONE;
 ALTER TABLE penalty_notices ADD COLUMN IF NOT EXISTS skipped BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE penalty_notices ADD COLUMN IF NOT EXISTS in_inbox BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE penalty_notices ADD COLUMN IF NOT EXISTS failed_tries INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE penalty_notices ADD COLUMN IF NOT EXISTS next_try_at TIMESTAMP WITH TIME ZONE;
 -- one penalty email per bill, one red zone email per customer and month
 CREATE UNIQUE INDEX IF NOT EXISTS penalty_notices_one_per_bill
     ON penalty_notices(bill_id) WHERE kind = 'Penalty';
 CREATE UNIQUE INDEX IF NOT EXISTS penalty_notices_one_red_zone_per_month
     ON penalty_notices(customer_id, bill_month) WHERE kind = 'Red zone';
 
--- A penalty is p_percent % of the BILL AMOUNT (the bill total), added once per bill
+-- A penalty is p_percent % of the BILL AMOUNT (the bill total), added once per bill.
+-- Not for a bill with an online payment made by the due date that waits for the office: when the
+-- office confirms it the bill is Paid, when the office rejects it the next check adds the penalty.
 CREATE OR REPLACE FUNCTION apply_late_fees(p_percent NUMERIC DEFAULT 5)
 RETURNS INTEGER AS $$
 DECLARE
@@ -296,6 +333,9 @@ BEGIN
     WHERE b.status = 'Overdue'
       AND ROUND(b.total_amount * p_percent / 100, 2) >= 0.01
       AND NOT EXISTS (SELECT 1 FROM bill_adjustments a WHERE a.bill_id = b.id AND a.adjustment_type = 'Penalty')
+      AND NOT EXISTS (SELECT 1 FROM payments p
+                      WHERE p.bill_id = b.id AND p.status = 'Pending' AND p.payment_date <= b.due_date)
+      AND b.due_date >= COALESCE((SELECT ps.penalties_from FROM penalty_settings ps WHERE ps.id = 1), b.due_date)
     ON CONFLICT (bill_id) WHERE adjustment_type = 'Penalty' DO NOTHING;
 
     GET DIAGNOSTICS v_added = ROW_COUNT;
@@ -421,13 +461,15 @@ $$ LANGUAGE plpgsql;
 
 ALTER FUNCTION mark_existing_penalty_notices() SET search_path = public, pg_temp;
 
--- First install only: bills that are ALREADY late get their penalty now, then the emails
+-- First install only: bills that were never sent get the band price (part 1), then bills that are
+-- ALREADY late get their penalty, then the emails
 -- start (clock_timestamp: later than every row above, also when the SQL Editor runs this
 -- whole file as one transaction). Everything from before that is marked as done, no email.
 -- Running the file again changes nothing here: notices_since is already set.
 DO $$
 BEGIN
     IF (SELECT notices_since FROM penalty_settings WHERE id = 1) IS NULL THEN
+        PERFORM reprice_unsent_bills();
         PERFORM check_overdue_bills();
         UPDATE penalty_settings SET notices_since = clock_timestamp() WHERE id = 1;
         -- Notices from an earlier copy of this file (before done_at existed) were already handled
@@ -458,6 +500,9 @@ BEGIN
     REVOKE EXECUTE ON FUNCTION public.calculate_part_month_bill(varchar, varchar, integer, date, date) FROM PUBLIC, anon, authenticated;
     REVOKE EXECUTE ON FUNCTION public.reprice_unsent_bills() FROM PUBLIC, anon, authenticated;
     REVOKE EXECUTE ON FUNCTION public.mark_existing_penalty_notices() FROM PUBLIC, anon, authenticated;
+    REVOKE EXECUTE ON FUNCTION public.apply_late_fees(numeric) FROM PUBLIC, anon, authenticated;
+    REVOKE EXECUTE ON FUNCTION public.check_overdue_bills() FROM PUBLIC, anon, authenticated;
+    REVOKE EXECUTE ON FUNCTION public.set_penalties_from() FROM PUBLIC, anon, authenticated;
 END
 $$;
 

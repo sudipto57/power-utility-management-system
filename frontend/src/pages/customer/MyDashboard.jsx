@@ -153,7 +153,7 @@ export default function MyDashboard() {
             <Icon name="plug" className="h-3.5 w-3.5" />
             {formatNumber(d.connections_active)} active service{d.connections_active === 1 ? '' : 's'}
           </BannerChip>
-          {/* Red penalty chips: a bill not paid by the 10th, and penalties month after month */}
+          {/* Red penalty chips: a bill not paid by its due date, and penalties month after month */}
           {d.penalty.unpaid_penalty_bills > 0 && (
             <Link to="/my/bills" className={chipLinkClass}>
               <BannerChip danger className="lg:w-full">

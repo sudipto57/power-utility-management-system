@@ -91,11 +91,23 @@ async function checkDatabase() {
   // 9 Dec 2026: band rate bills, one bill per full month, penalties and the red zone
   const penalties = await pool.query(
     `SELECT to_regclass('public.penalty_settings') AS settings_table,
-            to_regprocedure('bill_period(uuid, date)') AS period_function`
+            to_regprocedure('bill_period(uuid, date)') AS period_function,
+            -- 10 Dec 2026: failed emails are tried again; no penalty for the time the rate was 0
+            (SELECT COUNT(*)::int FROM information_schema.columns
+             WHERE table_schema = 'public'
+               AND (table_name, column_name) IN (('penalty_settings', 'penalties_from'), ('penalty_notices', 'in_inbox'),
+                                                 ('penalty_notices', 'failed_tries'), ('penalty_notices', 'next_try_at'))
+            ) AS new_columns`
   );
-  if (!penalties.rows[0].settings_table || !penalties.rows[0].period_function) {
+  const p = penalties.rows[0];
+  if (!p.settings_table || !p.period_function) {
     console.error('\n[database] Connected, but the tables for penalties and monthly bills are missing.');
     console.error('           Run database/15_band_rates_and_penalties.sql once (pgAdmin or the Supabase SQL Editor).\n');
+    return false;
+  }
+  if (p.new_columns < 4) {
+    console.error('\n[database] The penalty tables come from an older copy of database/15_band_rates_and_penalties.sql.');
+    console.error('           Run the newest copy again (pgAdmin or the Supabase SQL Editor). It is safe to run again.\n');
     return false;
   }
   return true;
@@ -125,12 +137,16 @@ const server = app.listen(env.port, () => {
   }
   // Catch up: copy any sign-ups made while the backend was off into database/private/website_customers.sql (private, not in GitHub)
   scheduleSave();
-  // Penalties: bills not paid by the 10th get their penalty, and the customers get an email.
+  // Penalties: bills not paid by their due date get their penalty, and the customers get an email.
   // Now, then every 30 minutes (unref: the timer never keeps the process alive on its own).
   const checkPenalties = () =>
     runPenaltyCheck()
-      .then(({ penalties, red_zone: redZone }) => {
-        if (penalties || redZone) console.log(`[penalties] ${penalties} penalty and ${redZone} red zone notice(s) sent`);
+      .then(({ penalties, red_zone: redZone, emails_sent: sent, emails_waiting: waiting, emails_failed: failed }) => {
+        if (!penalties && !redZone) return;
+        console.log(
+          `[penalties] ${penalties} penalty and ${redZone} red zone notice(s): ` +
+            `${sent} emailed, ${waiting} to try again later, ${failed} given up`
+        );
       })
       .catch((err) => console.error('[penalties] check failed:', err.message));
   checkPenalties();

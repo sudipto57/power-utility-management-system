@@ -7,7 +7,7 @@
 --   1. Activity log ............ table audit_log + trigger log_change()
 --   2. Account statement ....... view customer_statement (running balance, window function)
 --   3. Unusual usage alerts .... view unusual_readings (moving average, window functions)
---   4. Automatic late fees ..... apply_late_fees() + view bill_balance (uses bill_adjustments)
+--   4. Late fees ............... view bill_balance (uses bill_adjustments); the rules are in file 15
 --   5. Outage notices .......... table outage_notices + view current_outage_notices
 --   6. Meter replacement ....... table meter_replacements + function replace_meter()
 --   7. Fix: a bill uses the tariff of its billing period, not today's tariff
@@ -201,45 +201,10 @@ CREATE TRIGGER trigger_update_bill_status_adjustments
 AFTER INSERT OR UPDATE OR DELETE ON bill_adjustments
 FOR EACH ROW EXECUTE FUNCTION update_bill_status();
 
--- 4b. Adds a one-time late fee to every Overdue bill that does not have one yet.
---     The fee is p_percent % of what was still unpaid (default 5 %).
---     Returns how many late fees were added.
-CREATE OR REPLACE FUNCTION apply_late_fees(p_percent NUMERIC DEFAULT 5)
-RETURNS INTEGER AS $$
-DECLARE
-    v_added INTEGER;
-BEGIN
-    INSERT INTO bill_adjustments (bill_id, adjustment_type, amount, reason)
-    SELECT b.id,
-           'Penalty',
-           ROUND(bb.balance * p_percent / 100, 2),
-           'Late fee: ' || TRIM(TO_CHAR(p_percent, 'FM990.##'), '.') || ' % of the unpaid amount, not paid by '
-               || TO_CHAR(b.due_date, 'DD Mon YYYY')
-    FROM bills b
-    JOIN bill_balance bb ON bb.bill_id = b.id
-    WHERE b.status = 'Overdue'
-      AND ROUND(bb.balance * p_percent / 100, 2) >= 0.01
-      AND NOT EXISTS (SELECT 1 FROM bill_adjustments a WHERE a.bill_id = b.id AND a.adjustment_type = 'Penalty')
-    ON CONFLICT (bill_id) WHERE adjustment_type = 'Penalty' DO NOTHING;
-
-    GET DIAGNOSTICS v_added = ROW_COUNT;
-    RETURN v_added;
-END;
-$$ LANGUAGE plpgsql;
-
--- The overdue check from 03 (the backend already calls it before showing bills)
--- now also adds the late fees.
-CREATE OR REPLACE FUNCTION check_overdue_bills()
-RETURNS VOID AS $$
-BEGIN
-    UPDATE bills
-    SET status = 'Overdue'
-    WHERE status IN ('Unpaid', 'Partially Paid')
-      AND due_date < CURRENT_DATE;
-
-    PERFORM apply_late_fees();
-END;
-$$ LANGUAGE plpgsql;
+-- 4b. ADDING the late fee (now called the penalty): apply_late_fees() and check_overdue_bills()
+--     are ONLY in 15_band_rates_and_penalties.sql since 10 Dec 2026. They used to be here too,
+--     so running this file again silently brought the old rules back (always 5 % of the unpaid
+--     amount, whatever the Penalty page said).
 
 -- The report view from 03, now with late fees in "billed" and "outstanding"
 -- (same columns as before, so the Reports page keeps working)
@@ -680,8 +645,6 @@ $$;
 ALTER FUNCTION log_change() SET search_path = public, pg_temp;
 ALTER FUNCTION refresh_bill_status(UUID) SET search_path = public, pg_temp;
 ALTER FUNCTION update_bill_status() SET search_path = public, pg_temp;
-ALTER FUNCTION apply_late_fees(NUMERIC) SET search_path = public, pg_temp;
-ALTER FUNCTION check_overdue_bills() SET search_path = public, pg_temp;
 ALTER FUNCTION expected_previous_reading(UUID, UUID) SET search_path = public, pg_temp;
 ALTER FUNCTION meter_number_on(UUID, DATE) SET search_path = public, pg_temp;
 ALTER FUNCTION check_reading_sequence() SET search_path = public, pg_temp;
@@ -711,7 +674,7 @@ BEGIN
                   public.current_outage_notices, public.customer_billing_summary FROM anon, authenticated;
 
     FOREACH f IN ARRAY ARRAY[
-        'public.log_change()', 'public.refresh_bill_status(uuid)', 'public.apply_late_fees(numeric)',
+        'public.log_change()', 'public.refresh_bill_status(uuid)',
         'public.expected_previous_reading(uuid, uuid)', 'public.meter_number_on(uuid, date)',
         'public.replace_meter(uuid, varchar, integer, integer, date, text, uuid)',
         'public.calculate_bill_amount(varchar, varchar, integer, date)',
@@ -729,7 +692,7 @@ $$;
 --   SELECT * FROM audit_log ORDER BY id DESC LIMIT 20;
 --   SELECT * FROM customer_statement WHERE customer_number = 'CUST-011' ORDER BY entry_date, sort_order;
 --   SELECT * FROM unusual_readings ORDER BY reading_date DESC;
---   SELECT check_overdue_bills();  SELECT * FROM bill_balance WHERE late_fee > 0;
+--   SELECT * FROM bill_balance WHERE late_fee > 0;   -- (after 15: it adds the penalties)
 --   SELECT * FROM current_outage_notices;
 --   SELECT * FROM calculate_bill_amount('Residential', 'Single Phase', 250, '2026-07-31');
 -- =====================================================================

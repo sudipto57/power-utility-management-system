@@ -6,9 +6,9 @@ Since 28 Nov 2026 the project has automated tests. They use Node's built-in test
 
 | Suite | Command | Tests | What it checks |
 | --- | --- | --- | --- |
-| API rules (unit) | `cd backend && npm test` | 25 | `utils/validate.js` and `utils/countries.js`: required text, allowed values, ids, dates (29 Feb only in leap years), emails, usernames, password strength, phone numbers per country, whole numbers |
-| API + database (integration) | `cd backend && npm run test:integration` | 30 | **Database:** 23 tables, the bill formula, the payment trigger (Paid / not paid), a reading lower than the last one is refused, the activity log. **API:** health and 404, wrong password, wrong login tab, customer login without a code, the login lock (3 wrong passwords in 2 minutes → the right password needs the emailed code → the code unlocks), the Support form (saved as Open with a SUP- number, no code), no token 401, wrong role 403, a customer sees only their own bills, missing or bad input 400, and the full flow customer → connection → reading → bill preview → bill → mark paid → mark unpaid → delete guard (409) |
-| Website helpers (unit) | `cd frontend && npm test` | 15 | `utils/format.js` (taka, lakh / crore, dates, names, initials) and `utils/accountRules.js` (the sign-up rules shown while typing) |
+| API rules (unit) | `cd backend && npm test` | 35 | page and limit of long lists, the penalty settings, `utils/validate.js` and `utils/countries.js`: required text, allowed values, ids, dates (29 Feb only in leap years), emails, usernames, password strength, phone numbers per country, whole numbers |
+| API + database (integration) | `cd backend && npm run test:integration` | 48 | **Database:** 25 tables, the bill formula (every unit at its band rate: 250, 160 and 1,030 kWh), the penalty (% of the bill when a bill becomes Overdue), the payment trigger (Paid / not paid), a reading lower than the last one is refused, the activity log. **API:** health and 404, wrong password, wrong login tab, customer login without a code, the login lock (3 wrong passwords in 2 minutes → the right password needs the emailed code → the code unlocks), the Support form (saved as Open with a SUP- number, no code), no token 401, wrong role 403, a customer sees only their own bills, missing or bad input 400, and the full flow customer → connection → reading on the 1st → billable for last month (a full month) → bill preview (band rate) → bill due on the 10th → mark paid → mark unpaid → delete guard (409) |
+| Website helpers (unit) | `cd frontend && npm test` | 16 | `utils/format.js` (taka, lakh / crore, dates, the bill month, names, initials) and `utils/accountRules.js` (the sign-up rules shown while typing) |
 
 The test files live in `backend/tests/unit/`, `backend/tests/integration/` and `frontend/tests/`. The test commands need **Node.js 22** (they use a file pattern that Node 20 does not understand); the app itself still runs on Node 20.19+.
 
@@ -19,7 +19,7 @@ The integration tests add customers, bills and payments, so they **only run when
 To run them on your laptop:
 
 1. In pgAdmin create an empty database called `power_utility_test`.
-2. Run the SQL files on it in the usual order: `00` → `01` → `02` → `03` → `04` → `09` → `10` → `11` → `12` → `13` → `14` (skip `07`, it is for Supabase).
+2. Run the SQL files on it in the usual order: `00` → `01` → `02` → `03` → `04` → `09` → `10` → `11` → `12` → `13` → `14` → `15` (skip `07`, it is for Supabase).
 3. Run the tests with the test database name (the other settings come from `backend/.env`):
 
 ```bash
@@ -39,7 +39,7 @@ Run on a **fresh copy** of the project with a **fresh database** (PostgreSQL 16,
 | SQL files run cleanly | `00 → 01 → 02 → 03 → 04 → 06 → 07` on an empty database, then again on top (re-run) | ✅ no errors, both times |
 | Optional roles file | `05_roles_and_grants.sql` on a separate test database | ✅ no errors |
 | Supabase security file | `07` on a database with Supabase's `anon` role | ✅ `anon` gets "permission denied"; the backend user still reads all rows |
-| Bill maths | `calculate_bill_amount('Residential','Single Phase',250)` | ✅ 2,095.80 (worked by hand in `database/README.md`) |
+| Bill maths | `calculate_bill_amount('Residential','Single Phase',250)` | ✅ 2,476.95 (worked by hand in `database/README.md`) |
 | Sample bills | all 12 bills recalculated from readings | ✅ amounts match the tariff; statuses come from the payment trigger |
 | API | Postman collection with newman: 57 requests, 100 checks | ✅ 100 / 100 passed, 0 server errors |
 | Frontend code | `npm run lint` (oxlint) | ✅ 0 warnings, 0 errors |

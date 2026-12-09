@@ -201,7 +201,7 @@ export default function ReadingEntry() {
                 disabled={!connectionId}
               />
             </Field>
-            <Field label="Reading date" required>
+            <Field label="Reading date" required hint="Take it on the 1st of the month: a bill covers one full month">
               <Input type="date" value={form.reading_date} onChange={set('reading_date')} max={todayISO()} />
             </Field>
             <Field label="Notes">

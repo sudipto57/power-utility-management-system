@@ -151,6 +151,9 @@ export default function BillList() {
             <Button variant="secondary" icon="bell" loading={reminding} onClick={remind}>
               Send due reminders
             </Button>
+            <Button variant="secondary" icon="alert" to="/admin/bills/penalty">
+              Penalty
+            </Button>
             <Button variant="accent" icon="plus" to="/admin/bills/generate">
               Generate bill
             </Button>

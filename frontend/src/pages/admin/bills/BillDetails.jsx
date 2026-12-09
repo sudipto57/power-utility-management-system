@@ -95,10 +95,10 @@ export default function BillDetails() {
             <Button variant="secondary" icon="printer" onClick={() => window.print()}>
               Print
             </Button>
-            {/* A late fee can be waived once, while the bill is still open */}
+            {/* A penalty (late fee) can be waived once, while the bill is still open */}
             {bill.late_fee > 0 && bill.waived === 0 && bill.status !== 'Paid' && (
               <Button variant="secondary" onClick={() => setWaiving(true)}>
-                Waive late fee
+                Waive penalty
               </Button>
             )}
             {waiting ? null : bill.status === 'Paid' ? (
@@ -158,7 +158,7 @@ export default function BillDetails() {
           onWaived={(updated) => {
             setData(updated);
             setWaiving(false);
-            toast.success(`Late fee of ${updated.bill_number} waived`);
+            toast.success(`Penalty of ${updated.bill_number} waived`);
           }}
         />
       )}

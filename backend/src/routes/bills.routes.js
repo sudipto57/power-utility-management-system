@@ -4,6 +4,7 @@ import {
   confirmPayment,
   generateBill,
   getBill,
+  listBillable,
   listBills,
   markBillPaid,
   markBillUnpaid,
@@ -19,6 +20,7 @@ const router = Router();
 router.use(requireAuth, requireRole('admin'));
 
 router.get('/', listBills);
+router.get('/billable', listBillable); // readings waiting for a bill, with their month
 router.post('/preview', previewBill);
 router.post('/generate', generateBill);
 router.post('/send-reminders', sendDueReminders); // bills due in 3 days or overdue

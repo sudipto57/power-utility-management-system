@@ -224,7 +224,7 @@ export default function Dashboard() {
         />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card
           className="animate-fade-up xl:col-span-2"
           style={{ animationDelay: '150ms' }}
@@ -253,7 +253,7 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card
           className="animate-fade-up xl:col-span-2"
           style={{ animationDelay: '260ms' }}

@@ -113,7 +113,7 @@ More pages: [docs/05_user_guide.md](docs/05_user_guide.md) and [docs/screenshots
 ```
 00_reset → 01_create_tables → 02_billing_tables → 03_functions_triggers_views → 04_sample_data
 → 07_supabase_security (Supabase only) → 09_account_security → 10_auto_save → 11_extra_features
-→ 12_customer_inbox → 13_support_and_deletions → 14_profile_photos
+→ 12_customer_inbox → 13_support_and_deletions → 14_profile_photos → 15_band_rates_and_penalties
 ```
 
 **2. API** (terminal 1):
@@ -122,7 +122,7 @@ More pages: [docs/05_user_guide.md](docs/05_user_guide.md) and [docs/screenshots
 cd backend
 cp .env.example .env      # Windows: copy .env.example .env, then fill in your database details
 npm install               # also switches on the privacy-check git hooks
-npm run db:test           # checks the database connection (23 tables)
+npm run db:test           # checks the database connection (25 tables)
 npm run staff:password    # sets the staff password (staff logins start locked)
 npm run dev               # http://localhost:5000/api/health
 ```

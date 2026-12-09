@@ -163,9 +163,14 @@ export default function WelcomeBanner({ role = 'customer', eyebrow, title, subti
 }
 
 /** Small see-through chip for the banner, e.g. <BannerChip>৳5,000 due</BannerChip> */
-export function BannerChip({ children }) {
+// danger: a solid red chip (a penalty or the red zone on My Dashboard)
+export function BannerChip({ children, danger = false, className = '' }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-bold ring-1 ring-white/25">
+    <span
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-bold ring-1 ${
+        danger ? 'bg-rose-600 text-white shadow-md ring-white/50' : 'bg-white/15 ring-white/25'
+      } ${className}`}
+    >
       {children}
     </span>
   );

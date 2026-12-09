@@ -26,6 +26,13 @@ export async function sendEmail({ to, name, subject, html, replyTo, attachments 
     return !env.isProduction;
   }
 
+  // The made-up sample customers have @example.com addresses: they can never get an email,
+  // and Brevo would only count them as bounced, so they are skipped.
+  if (/@example\.com$/i.test(to)) {
+    console.log(`[email] Skipped ${to}: a made-up sample address`);
+    return false;
+  }
+
   try {
     const response = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
@@ -103,7 +110,10 @@ export function billEmail(bill) {
     ['Period', `${formatDate(bill.billing_period_start)} to ${formatDate(bill.billing_period_end)}`],
     ['Units used', `${bill.consumption ?? '-'} kWh`],
     ['Fixed charge', formatTaka(bill.fixed_charge)],
-    ['Energy charge', formatTaka(bill.variable_charge)],
+    [
+      bill.unit_rate ? `Energy charge (${bill.consumption} kWh × ${formatTaka(bill.unit_rate)})` : 'Energy charge',
+      formatTaka(bill.variable_charge),
+    ],
     ['VAT', formatTaka(bill.tax_amount)],
   ]
     .map(([label, value]) => `<tr><td style="padding:6px 0;color:#64748b">${label}</td><td style="padding:6px 0;text-align:right;font-weight:600">${escapeHtml(value)}</td></tr>`)
@@ -119,8 +129,50 @@ export function billEmail(bill) {
          <tr><td style="padding:10px 0;border-top:2px solid #0f172a;font-weight:800">Total to pay</td>
              <td style="padding:10px 0;border-top:2px solid #0f172a;text-align:right;font-weight:800;font-size:18px">${formatTaka(bill.total_amount)}</td></tr>
        </table>
-       <p><b>Please pay by ${formatDate(bill.due_date)}.</b> You can see and print the bill when you log in.</p>`,
+       <p><b>Please pay by ${formatDate(bill.due_date)}</b> (bills are paid from the 1st to the 10th of the month).
+          A bill paid later gets a penalty. You can see and print the bill when you log in.</p>`,
       { label: 'Open my bills', url: `${env.appUrl}/my/bills/${bill.id}` }
+    ),
+  };
+}
+
+/**
+ * Penalty: the bill was not paid by its due date (the 10th), so the office added a penalty.
+ * bill = one row from BILL_SELECT (late_fee = the penalty, penalty_percent = its % of the bill).
+ */
+export function penaltyEmail(bill) {
+  return {
+    subject: `Penalty on your bill ${bill.bill_number}: ${formatTaka(bill.late_fee)}`,
+    html: layout(
+      'You got a penalty',
+      `<p>Hello ${escapeHtml(bill.customer_name)},</p>
+       <p>Your bill <b>${escapeHtml(bill.bill_number)}</b> (${escapeHtml(bill.notes || 'meter ' + bill.meter_number)}) was not paid
+          by <b>${formatDate(bill.due_date)}</b>. The system admins added a penalty of
+          <b>${Number(bill.penalty_percent)}% of the bill amount</b>.</p>
+       <table style="width:100%;border-collapse:collapse;font-size:14px">
+         <tr><td style="padding:6px 0;color:#64748b">Bill amount</td><td style="padding:6px 0;text-align:right;font-weight:600">${formatTaka(bill.total_amount)}</td></tr>
+         <tr><td style="padding:6px 0;color:#e11d48">Penalty (${Number(bill.penalty_percent)}%)</td><td style="padding:6px 0;text-align:right;font-weight:700;color:#e11d48">+ ${formatTaka(bill.late_fee)}</td></tr>
+         <tr><td style="padding:10px 0;border-top:2px solid #0f172a;font-weight:800">Now to pay</td>
+             <td style="padding:10px 0;border-top:2px solid #0f172a;text-align:right;font-weight:800;font-size:18px">${formatTaka(bill.balance)}</td></tr>
+       </table>
+       <p>Please pay as soon as you can. Pay every bill from the 1st to the 10th of the month to avoid a penalty.</p>`,
+      { label: 'Pay my bill', url: `${env.appUrl}/my/bills/${bill.id}` }
+    ),
+  };
+}
+
+/** Red zone: the customer got a penalty several months in a row (customer_penalty_status). */
+export function redZoneEmail(customer, months) {
+  return {
+    subject: 'Red zone notice: penalties several months in a row',
+    html: layout(
+      'Red zone notice',
+      `<p>Hello ${escapeHtml(customer.full_name)},</p>
+       <p>You got a penalty <b>${months} months in a row</b> for paying your electricity bills late.
+          The system admins have put your account (${escapeHtml(customer.customer_number)}) in the <b style="color:#e11d48">red zone</b>.</p>
+       <p>Please pay all your open bills now, and pay every new bill from the 1st to the 10th of the month.
+          Your account leaves the red zone when a month goes by without a penalty.</p>`,
+      { label: 'Open my bills', url: `${env.appUrl}/my/bills` }
     ),
   };
 }

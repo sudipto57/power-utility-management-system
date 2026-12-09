@@ -3,6 +3,43 @@
 What changed in Sparkility, newest first. Dates are 2026. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 9 Dec
+
+### Changed
+- **Band rate bills.** Every unit of a bill is charged at the rate of the band (tariff slab) the month's total falls in:
+  160 kWh → *Energy charge (৳8.50 each)*, 1,030 kWh → *Energy charge (1,030 kWh × ৳17.35)*. The bill, the Generate bill
+  page, the bill email and the bill estimator on the first page all use it (`band_rate()` in `03` and the new `15`).
+  Unpaid bills that were never sent to the customer (nothing paid or changed either) get the new price when `15`
+  runs; a bill the customer already got keeps the amount they were told. The *units × rate* line is shown only when
+  every unit was charged at that one rate, so older bills no longer show an average as if it were the rate.
+- **One bill = one full month.** Generate bill has a *Billing month* list for readings that give the 1st to the last
+  day of one month (`bill_period()`). Any other reading (a new connection, a late reading) can be billed as a
+  **part month**, so its units are never lost: fixed charge for the days only, band chosen as if the units were used
+  over 30 days (`calculate_part_month_bill()`).
+- **Due on the 10th.** Bills are paid from the 1st to the 10th of the next month (sample data too).
+- Faster first page: the fonts no longer hold the page back, and a saved login is checked in the background
+  instead of showing a loading screen while the free API server wakes up.
+
+### Added
+- **Penalty system** (`database/15_band_rates_and_penalties.sql`, tables `penalty_settings` and `penalty_notices`).
+  A bill not paid by the 10th gets a penalty: a percentage of the bill amount (5 % by default). The customer gets an
+  email and an inbox message (only while the bill still has money to pay); after penalties 3 calendar months in a row
+  (*red zone*) also a red zone email. Penalties that already existed when `15` was installed are never emailed, and
+  an email that stopped half way is sent again after 15 minutes.
+- Admin **Bills & Payments → Penalty**: penalty rate and red zone rule, totals, the bills with a penalty 50 at a time
+  (email sent or not), red zone customers, *Check now and email*. API `GET /penalties`, `PUT /penalties/settings`,
+  `POST /penalties/check`, `GET /bills/billable` (both lists one page at a time). An empty penalty rate is refused
+  instead of turning into 0 %.
+- The GitHub checks build the test database with `15` too.
+- **My Dashboard**: red *Penalty* and *Red zone* chips in the welcome banner.
+- Emails to the made-up `@example.com` sample customers are skipped (they can never arrive).
+
+### Fixed
+- My Dashboard on laptops and computers: the chips under *Welcome back* sit in two tidy columns (amount to pay and
+  services on top, the red Penalty and Red zone chips below) instead of a ragged wrap.
+- Top bar on small laptops (1024 px): the clock shows only the time, so it no longer covers the greeting.
+- Admin Dashboard on phones: a long line in *Recent activity* no longer makes the page scroll sideways.
+
 ## 3 Dec
 
 ### Fixed

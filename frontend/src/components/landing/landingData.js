@@ -31,7 +31,7 @@ export const VISION = [
   {
     icon: 'shield',
     title: 'Our promise',
-    text: 'Clear and safe: every bill shows its slabs and tax, every request shows its status, every role sees only its own pages.',
+    text: 'Clear and safe: every bill shows its units, its rate and tax, every request shows its status, every role sees only its own pages.',
   },
 ];
 
@@ -59,10 +59,10 @@ export const SERVICES = [
     text: 'Monthly readings are checked, so a new reading can never be lower than the last one.',
   },
   {
-    title: 'Slab-based bills',
+    title: 'Monthly bills',
     category: 'Billing',
     icon: 'receipt',
-    text: 'Bills are calculated from tariff slabs, with tax and due dates added automatically.',
+    text: 'One bill per month: every unit at the rate of its band, with tax and the due date (the 10th) added automatically.',
   },
   {
     title: 'Paid / unpaid tracking',
@@ -109,7 +109,7 @@ export const FAQS = [
   },
   {
     q: 'How is my bill calculated?',
-    a: 'From your meter readings, using tariff slabs (the more units you use, the higher the slab rate) plus tax.',
+    a: 'From your meter readings: the units you used in the month × the rate of the band they fall in (the more units, the higher the rate), plus a fixed charge and tax. Pay from the 1st to the 10th of the next month.',
   },
   {
     q: 'I signed up but I see no bills yet. Why?',

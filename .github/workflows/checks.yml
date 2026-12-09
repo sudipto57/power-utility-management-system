@@ -109,7 +109,8 @@ jobs:
         working-directory: database
         run: |
           for f in 00_reset 01_create_tables 02_billing_tables 03_functions_triggers_views 04_sample_data \
-                   09_account_security 10_auto_save 11_extra_features 12_customer_inbox 13_support_and_deletions 14_profile_photos; do
+                   09_account_security 10_auto_save 11_extra_features 12_customer_inbox 13_support_and_deletions 14_profile_photos \
+                   15_band_rates_and_penalties; do
             echo "Running $f.sql"
             psql -h localhost -U postgres -d power_utility_test -v ON_ERROR_STOP=1 -q -f "$f.sql" > /dev/null
           done

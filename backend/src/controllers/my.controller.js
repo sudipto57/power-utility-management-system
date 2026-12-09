@@ -87,7 +87,7 @@ export async function getMyDashboard(req, res) {
   const customerId = myCustomerId(req);
   await query('SELECT check_overdue_bills()');
 
-  const [summary, latestBill, requests, connections, usage] = await Promise.all([
+  const [summary, latestBill, requests, connections, usage, penalty] = await Promise.all([
     query(
       `SELECT COUNT(*) FILTER (WHERE b.status = ANY($2)) AS unpaid_bills,
               COALESCE(SUM(bb.balance) FILTER (WHERE b.status = ANY($2)), 0) AS outstanding_amount,
@@ -117,6 +117,12 @@ export async function getMyDashboard(req, res) {
        GROUP BY 1, 2 ORDER BY month_start DESC LIMIT 6`,
       [customerId]
     ),
+    // Penalties (bills not paid by the 10th) and the red zone: database/15_band_rates_and_penalties.sql
+    query(
+      `SELECT unpaid_penalty_bills, unpaid_penalty_amount, months_in_a_row, red_zone
+       FROM customer_penalty_status WHERE customer_id = $1`,
+      [customerId]
+    ),
   ]);
 
   const [alerts, notices] = await Promise.all([myAlerts(customerId, req.user.previousLogin), myNotices(customerId)]);
@@ -128,6 +134,7 @@ export async function getMyDashboard(req, res) {
       connections_total: connections.rows[0].total,
       connections_active: connections.rows[0].active,
       latest_bill: latestBill.rows[0] || null,
+      penalty: penalty.rows[0] || { unpaid_penalty_bills: 0, unpaid_penalty_amount: 0, months_in_a_row: 0, red_zone: false },
       usage: usage.rows.reverse().map((row) => ({ month: row.month, units: row.units })),
       alerts,
       notices,
@@ -149,9 +156,9 @@ async function myAlerts(customerId, previousLogin) {
     query(
       `SELECT b.id, b.bill_number, b.status, b.due_date, (b.due_date - CURRENT_DATE) AS days_left,
               b.created_at > COALESCE($2::timestamptz, NOW() - INTERVAL '7 days') AS is_new,
-              bb.balance
+              bb.balance, (bb.late_fee > bb.waived) AS has_penalty
        FROM bills b JOIN connections co ON co.id = b.connection_id
-       JOIN bill_balance bb ON bb.bill_id = b.id   -- balance includes a late fee (11_extra_features.sql)
+       JOIN bill_balance bb ON bb.bill_id = b.id   -- balance includes a penalty (late fee, files 11 and 15)
        WHERE co.customer_id = $1 AND b.status = ANY($3)
          -- a bill with an online payment being checked gets the payment alert below instead
          AND NOT EXISTS (SELECT 1 FROM payments w WHERE w.bill_id = b.id AND w.status = 'Pending')
@@ -179,7 +186,8 @@ async function myAlerts(customerId, previousLogin) {
   for (const bill of bills.rows) {
     const link = `/my/bills/${bill.id}`;
     if (bill.status === 'Overdue') {
-      alerts.push({ tone: 'danger', text: `${bill.bill_number} is overdue. Please pay as soon as you can`, link, amount: bill.balance });
+      const penalty = bill.has_penalty ? ' and got a penalty' : '';
+      alerts.push({ tone: 'danger', text: `${bill.bill_number} is overdue${penalty}. Please pay as soon as you can`, link, amount: bill.balance });
     } else if (OPEN_BILL_STATUSES.includes(bill.status) && bill.days_left >= 0 && bill.days_left <= 3) {
       const when = bill.days_left === 0 ? 'today' : bill.days_left === 1 ? 'tomorrow' : `in ${bill.days_left} days`;
       alerts.push({ tone: 'warning', text: `${bill.bill_number} is due ${when}`, link, amount: bill.balance });
@@ -296,7 +304,8 @@ export async function addMyRequestComment(req, res) {
 
 /**
  * Price warning for the current month.
- * slabs: price bands of the tariff. A unit count belongs to the last band that starts at or below it.
+ * slabs: price bands of the tariff. A unit count belongs to the last band that starts at or below it,
+ * and ALL the units of the bill are charged at that band's rate (band_rate() in the database).
  */
 function slabWarning(slabs, unitsSoFar, projectedUnits) {
   if (!slabs.length || unitsSoFar === null) return null;
@@ -307,11 +316,11 @@ function slabWarning(slabs, unitsSoFar, projectedUnits) {
 
   if (projectedUnits !== null && bandOf(projectedUnits).slab_order > now.slab_order) {
     const later = bandOf(projectedUnits);
-    return `At this pace you will use about ${projectedUnits} kWh this month. Above ${now.end_unit} kWh each unit costs ${formatTaka(later.rate_per_unit)} instead of ${formatTaka(now.rate_per_unit)}.`;
+    return `At this pace you will use about ${projectedUnits} kWh this month. Above ${now.end_unit} kWh every unit of the month costs ${formatTaka(later.rate_per_unit)} instead of ${formatTaka(now.rate_per_unit)}.`;
   }
   const left = now.end_unit - unitsSoFar;
   if (left <= 15) {
-    return `Only ${left} kWh left before the price goes up from ${formatTaka(now.rate_per_unit)} to ${formatTaka(next.rate_per_unit)} per kWh.`;
+    return `Only ${left} kWh left before every unit of the month goes up from ${formatTaka(now.rate_per_unit)} to ${formatTaka(next.rate_per_unit)}.`;
   }
   return null;
 }

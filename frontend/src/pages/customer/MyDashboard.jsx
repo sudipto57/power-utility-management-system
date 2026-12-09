@@ -100,6 +100,9 @@ function NoticesList({ notices }) {
   );
 }
 
+// A red chip that opens My Bills (keyboard users see a white ring)
+const chipLinkClass = 'flex rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white';
+
 export default function MyDashboard() {
   const { user } = useAuth();
   const { data: d, loading, error, reload } = useFetch(getMyDashboard);
@@ -139,14 +142,36 @@ export default function MyDashboard() {
           </>
         }
       >
-        <BannerChip>
-          <Icon name={d.outstanding_amount > 0 ? 'wallet' : 'check'} className="h-3.5 w-3.5" />
-          {d.outstanding_amount > 0 ? `${formatMoney(d.outstanding_amount)} to pay` : 'All bills paid'}
-        </BannerChip>
-        <BannerChip>
-          <Icon name="plug" className="h-3.5 w-3.5" />
-          {formatNumber(d.connections_active)} active service(s)
-        </BannerChip>
+        {/* Laptops and computers: the chips sit in two tidy columns (account on top, penalties below).
+            Phones: they simply wrap. */}
+        <div className="flex flex-wrap gap-2 lg:grid lg:grid-cols-2">
+          <BannerChip className="lg:w-full">
+            <Icon name={d.outstanding_amount > 0 ? 'wallet' : 'check'} className="h-3.5 w-3.5" />
+            {d.outstanding_amount > 0 ? `${formatMoney(d.outstanding_amount)} to pay` : 'All bills paid'}
+          </BannerChip>
+          <BannerChip className="lg:w-full">
+            <Icon name="plug" className="h-3.5 w-3.5" />
+            {formatNumber(d.connections_active)} active service{d.connections_active === 1 ? '' : 's'}
+          </BannerChip>
+          {/* Red penalty chips: a bill not paid by the 10th, and penalties month after month */}
+          {d.penalty.unpaid_penalty_bills > 0 && (
+            <Link to="/my/bills" className={chipLinkClass}>
+              <BannerChip danger className="lg:w-full">
+                <Icon name="alert" className="h-3.5 w-3.5" />
+                Penalty {formatMoney(d.penalty.unpaid_penalty_amount)} on {formatNumber(d.penalty.unpaid_penalty_bills)}{' '}
+                bill{d.penalty.unpaid_penalty_bills === 1 ? '' : 's'}
+              </BannerChip>
+            </Link>
+          )}
+          {d.penalty.red_zone && (
+            <Link to="/my/bills" className={chipLinkClass}>
+              <BannerChip danger className="lg:w-full">
+                <Icon name="shield" className="h-3.5 w-3.5" />
+                Red zone: {formatNumber(d.penalty.months_in_a_row)} months in a row
+              </BannerChip>
+            </Link>
+          )}
+        </div>
       </WelcomeBanner>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

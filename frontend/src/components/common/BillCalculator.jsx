@@ -1,4 +1,5 @@
-// Bill calculator: units -> bill, slab by slab, from the real tariff (GET /api/tariffs/estimate).
+// Bill calculator: units -> bill, from the real tariff (GET /api/tariffs/estimate).
+// Every unit is charged at the rate of the band (slab) the total falls in, like a real bill.
 // Used on the first page (bill estimator) and on the customer's Meter & Usage page.
 // "Count my appliances" opens ApplianceHelper, which works out the units for you.
 import { useState } from 'react';
@@ -143,12 +144,12 @@ export default function BillCalculator({
 
           {data && (
             <>
-              {/* Slab by slab: each bar shows how many of the units fall in that slab */}
+              {/* The price bands: all the units are charged at the rate of the band they fall in */}
               <div className="mt-6 space-y-3">
                 {data.slabs.map((slab) => (
                   <div key={slab.slab_order}>
                     <div className="flex justify-between text-xs font-bold">
-                      <span className={slab.units > 0 ? 'text-sand-700' : 'text-sand-500'}>
+                      <span className={slab.applies ? 'text-sand-900' : 'text-sand-500'}>
                         {/* a one-band tariff (Commercial) starts at 0 and has no end: every unit costs the same */}
                         {slab.end_unit === null && slab.start_unit <= 1
                           ? 'Every'
@@ -157,19 +158,15 @@ export default function BillCalculator({
                             : `${formatNumber(slab.start_unit)}–${formatNumber(slab.end_unit)}`}{' '}
                         kWh · {formatMoney(slab.rate_per_unit)} each
                       </span>
-                      <span className={slab.units > 0 ? 'text-sand-900' : 'text-sand-500'}>
-                        {formatNumber(slab.units)} kWh = {formatMoney(slab.amount)}
+                      <span className={slab.applies ? 'text-sand-900' : 'text-sand-500'}>
+                        {slab.applies ? `${formatNumber(slab.units)} kWh × ${formatMoney(slab.rate_per_unit)} = ${formatMoney(slab.amount)}` : '-'}
                       </span>
                     </div>
                     <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-sand-100">
-                      {slab.units > 0 && (
+                      {slab.applies && (
                         <div
                           key={`${data.units}-${data.customer_type}-${data.connection_type}`} // replay the animation for every new estimate
-                          className="h-full origin-left animate-grow rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500"
-                          style={{
-                            width: `${(slab.units / Math.max(data.units, 1)) * 100}%`,
-                            animationDelay: `${slab.slab_order * 80}ms`,
-                          }}
+                          className="h-full w-full origin-left animate-grow rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500"
                         />
                       )}
                     </div>
@@ -183,7 +180,9 @@ export default function BillCalculator({
                   <dd className="font-bold text-sand-800">{formatMoney(data.fixed_charge)}</dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt className="text-sand-500">Energy charge</dt>
+                  <dt className="text-sand-500">
+                    Energy charge ({formatNumber(data.units)} kWh × {formatMoney(data.unit_rate)})
+                  </dt>
                   <dd className="font-bold text-sand-800">{formatMoney(data.variable_charge)}</dd>
                 </div>
                 <div className="flex justify-between">
@@ -198,7 +197,7 @@ export default function BillCalculator({
             </>
           )}
           <p className="mt-4 text-xs font-semibold text-sand-500">
-            An Estimate Bill from today's tariff.
+            An estimate from today's tariff. Every unit costs the rate of the band your total falls in.
           </p>
         </div>
       </div>

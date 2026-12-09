@@ -605,9 +605,6 @@ DECLARE
     v_tax_rate  DECIMAL(5,2);
     v_variable  DECIMAL(12,2) := 0;
     v_tax       DECIMAL(12,2);
-    v_remaining INTEGER := p_consumption;
-    v_units     INTEGER;
-    v_slab      RECORD;
 BEGIN
     IF p_consumption IS NULL OR p_consumption < 0 THEN
         RAISE EXCEPTION 'Consumption must be 0 or more (got %)', p_consumption;
@@ -631,24 +628,8 @@ BEGIN
         RAISE EXCEPTION 'No active tariff found for % / %', p_customer_type, p_connection_type;
     END IF;
 
-    -- 2. Walk through the slabs in order and charge the units that fall in each one
-    FOR v_slab IN
-        SELECT s.start_unit, s.end_unit, s.rate_per_unit
-        FROM tariff_slabs s
-        WHERE s.tariff_id = v_tariff_id
-        ORDER BY s.slab_order
-    LOOP
-        EXIT WHEN v_remaining <= 0;
-
-        IF v_slab.end_unit IS NULL THEN
-            v_units := v_remaining;
-        ELSE
-            v_units := LEAST(v_remaining, v_slab.end_unit - GREATEST(v_slab.start_unit - 1, 0));
-        END IF;
-
-        v_variable  := v_variable + (v_units * v_slab.rate_per_unit);
-        v_remaining := v_remaining - v_units;
-    END LOOP;
+    -- 2. Energy charge: all units x the rate of the band they fall in (band_rate(), file 03)
+    v_variable := p_consumption * band_rate(v_tariff_id, p_consumption);
 
     -- 3. VAT on (fixed + variable)
     v_tax := ROUND((v_fixed + v_variable) * v_tax_rate / 100, 2);

@@ -104,13 +104,13 @@ export default function GenerateBill() {
   if (loadError) return <ErrorState message={loadError} />;
 
   // Only last month can be billed: its full-month readings, and its part-month readings in their own list
-  const thisMonth = readings.filter((r) => r.bill_month === billMonth);
-  const fullMonth = thisMonth.filter((r) => r.full_month);
-  const notFullMonth = thisMonth.filter((r) => !r.full_month);
+  const lastMonth = readings.filter((r) => r.bill_month === billMonth);
+  const fullMonth = lastMonth.filter((r) => r.full_month);
+  const notFullMonth = lastMonth.filter((r) => !r.full_month);
   // The server sends last month first. A page full of last month = more of last month may still wait;
   // otherwise all of last month is here and the rest is older (closed) or this month (next time).
-  const moreWaiting = totalWaiting > readings.length && thisMonth.length === readings.length;
-  const otherMonths = moreWaiting ? 0 : totalWaiting - thisMonth.length;
+  const moreWaiting = totalWaiting > readings.length && lastMonth.length === readings.length;
+  const otherMonths = moreWaiting ? 0 : totalWaiting - lastMonth.length;
   const monthValue = billMonth.slice(0, 7); // '2026-11' for the calendar
   const lastDay = billMonth ? new Date(Number(billMonth.slice(0, 4)), Number(billMonth.slice(5, 7)), 0).getDate() : 0;
   const options = fullMonth.map((r) => ({

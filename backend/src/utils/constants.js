@@ -1,3 +1,6 @@
+// The office's time zone. Render and Supabase run on UTC, where the new day starts 6 hours late for Bangladesh.
+export const TIME_ZONE = 'Asia/Dhaka';
+
 // Allowed values. These match the CHECK constraints in database/01_create_tables.sql.
 export const CUSTOMER_TYPES = ['Residential', 'Commercial'];
 export const CUSTOMER_STATUSES = ['Active', 'Inactive'];

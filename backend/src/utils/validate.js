@@ -1,5 +1,6 @@
 // Tiny validation helpers. Each one throws a 400 ApiError with a clear message.
 import ApiError from './ApiError.js';
+import { TIME_ZONE } from './constants.js';
 import { checkFullPhone, checkPhone } from './countries.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -249,10 +250,7 @@ export function requirePenaltySettings(body) {
   return { rate, months };
 }
 
-/** Today's date as 'YYYY-MM-DD' (server local time). */
-export function today() {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
+/** Today's date in Bangladesh as 'YYYY-MM-DD', wherever the server runs. */
+export function today(now = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }

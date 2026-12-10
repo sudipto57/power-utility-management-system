@@ -16,9 +16,9 @@
 --
 -- 2. ONE BILL = ONE FULL MONTH. bill_period() gives the period of a reading
 --    (previous reading .. the day before this one), whether it is one full month
---    (1st to the last day) and the due date: 10 days after the period ends, so the
---    10th of the next month for a full month.
---    The backend makes bills for full months. A reading that is not a full month
+--    (1st to the last day) and a due date that new bills no longer use: since
+--    10 Dec 2026 a bill is due 10 days after the day it is made.
+--    The backend makes bills for last month only, normally a full month. A reading that is not a full month
 --    (a new connection, a reading taken late, readings from before this change)
 --    can be billed by an admin as a PART-MONTH bill, so its units are never lost:
 --    calculate_part_month_bill() charges the fixed charge for the days only and
@@ -223,9 +223,10 @@ ALTER FUNCTION reprice_unsent_bills() SET search_path = public, pg_temp;
 --   period_end   : the day before this reading
 --   full_month   : TRUE when the period is exactly one month, from the 1st to the last day
 --                  (readings taken on the 1st of each month)
---   due_date     : 10 days after the period ends. For a full month that is the 10th of the
---                  next month (pay from the 1st to the 10th); a part month that ends on
---                  14 Nov is due on 24 Nov. A bill made after that day gets 10 days from today
+--   due_date     : NOT used for new bills since 10 Dec 2026: the backend makes them due 10 days
+--                  after the day they are made (backend/src/controllers/bills.controller.js).
+--                  It is the old rule: 10 days after the period ends, or 10 days from today
+--                  when that day has passed
 CREATE OR REPLACE FUNCTION bill_period(p_connection_id UUID, p_reading_date DATE)
 RETURNS TABLE(period_start DATE, period_end DATE, full_month BOOLEAN, due_date DATE) AS $$
     WITH d AS (

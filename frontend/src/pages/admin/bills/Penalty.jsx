@@ -21,6 +21,7 @@ import { describePenaltyCheck } from '../../../utils/penaltyCheck';
 const NOTICE_HINTS = {
   Earlier: 'From before penalty emails started',
   'No email': 'This customer has no email address. The message is in their inbox on the website',
+  'Not needed': 'No email was sent, and the bill is paid or the penalty is waived now',
   'Trying again': 'The email did not go out. It is tried again automatically',
   Failed: 'The email did not go out and is not tried again. Please contact the customer',
 };

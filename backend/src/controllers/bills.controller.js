@@ -106,7 +106,7 @@ async function calculateFromReading(db, readingId, { lock = false, partMonth = f
   // only when the admin asks for a part-month bill, so those units are never lost.
   // bill_period(): database/15_band_rates_and_penalties.sql
   // Since 10 Dec 2026 (team decision): bills are made for LAST MONTH only (in December: November),
-  // and the customer has 10 days from the day the bill is made (bill_due_date below).
+  // and the customer has 10 days from the day the bill is made (DUE_DATE_SQL above).
   const periodResult = await db.query(
     `SELECT p.period_start, p.period_end, p.full_month, (p.period_end - p.period_start + 1) AS days,
             to_char(p.period_end, 'Mon YYYY') AS period_label,

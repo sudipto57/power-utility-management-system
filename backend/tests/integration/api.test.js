@@ -14,6 +14,7 @@ import {
   customerToken,
   lastPrintedCode,
   withFakeBrevo,
+  dayFromNow,
 } from './helpers.js';
 
 describe('API', { skip: skipReason }, () => {
@@ -26,6 +27,9 @@ describe('API', { skip: skipReason }, () => {
     customer = await customerToken();
   });
   after(stopApi);
+
+  /** The due date of a bill that is made today. */
+  const tenDaysFromToday = async () => (await sql('SELECT CURRENT_DATE + 10 AS due')).rows[0].due;
 
   describe('health and errors', () => {
     it('reports that the API and database work', async () => {
@@ -179,14 +183,46 @@ describe('API', { skip: skipReason }, () => {
     });
   });
 
+  describe('customer search by phone', () => {
+    const name = `Phone Search ${Date.now()}`;
+    const search = async (text) => {
+      const { status, body } = await api('GET', `/customers?search=${encodeURIComponent(text)}`, { token: admin });
+      assert.equal(status, 200, body.message);
+      return body.data;
+    };
+
+    before(async () => {
+      const { status, body } = await api('POST', '/customers', {
+        token: admin,
+        body: { full_name: name, phone: '+8801712345678', address: 'House 3, Road 1, Banani, Dhaka', customer_type: 'Residential' },
+      });
+      assert.equal(status, 201, body.message);
+    });
+
+    it('finds a phone typed the way it is shown, as it is saved, or with the first 0', async () => {
+      for (const text of ['+880 1712-345678', '1712-345678', '+8801712345678', '01712-345678', '01712345678']) {
+        const found = await search(text);
+        assert.ok(found.some((c) => c.full_name === name), `"${text}" finds the customer`);
+        assert.ok(found.every((c) => c.phone.includes('1712345678')), `"${text}" finds nobody else`);
+      }
+    });
+
+    it('does not compare digits for a short text like "8-8" (it would find almost everybody)', async () => {
+      assert.ok(!(await search('8-8')).some((c) => c.full_name === name));
+    });
+
+    it('still finds a customer by name', async () => {
+      assert.deepEqual((await search(name)).map((c) => c.full_name), [name]);
+    });
+  });
+
   describe('billing flow: customer -> connection -> reading -> bill -> paid', () => {
     let customerId;
     let connectionId;
     let readingId;
     let billId;
-    const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
     // A bill covers one full month, so the reading is taken on the 1st of this month
-    const firstOfMonth = `${day(0).slice(0, 8)}01`;
+    const firstOfMonth = `${dayFromNow(0).slice(0, 8)}01`;
 
     it('adds a customer', async () => {
       const { status, body } = await api('POST', '/customers', {
@@ -201,7 +237,7 @@ describe('API', { skip: skipReason }, () => {
     it('adds a connection with a new meter number', async () => {
       const { status, body } = await api('POST', '/connections', {
         token: admin,
-        body: { customer_id: customerId, connection_type: 'Single Phase', installation_date: day(-40) },
+        body: { customer_id: customerId, connection_type: 'Single Phase', installation_date: dayFromNow(-40) },
       });
       assert.equal(status, 201, body.message);
       connectionId = body.data.id;
@@ -219,7 +255,7 @@ describe('API', { skip: skipReason }, () => {
     it('refuses a reading lower than the last one', async () => {
       const { status } = await api('POST', '/readings', {
         token: admin,
-        body: { connection_id: connectionId, current_reading: 1200, reading_date: day(1) },
+        body: { connection_id: connectionId, current_reading: 1200, reading_date: dayFromNow(1) },
       });
       assert.equal(status, 400);
     });
@@ -230,6 +266,8 @@ describe('API', { skip: skipReason }, () => {
       const row = body.data.find((r) => r.id === readingId);
       assert.ok(row, 'the new reading is waiting for a bill');
       assert.equal(row.full_month, true);
+      assert.equal(row.due_date, await tenDaysFromToday());
+      assert.equal(body.meta.due_date, await tenDaysFromToday());
     });
 
     it('previews the same amount the database calculates', async () => {
@@ -239,15 +277,14 @@ describe('API', { skip: skipReason }, () => {
       assert.equal(Number(body.data.total_amount), Number(rows[0].total_amount));
       assert.equal(Number(body.data.unit_rate), 9.1); // 250 kWh is in the 201-300 band
       assert.equal(body.data.billing_period_start.slice(8, 10), '01');
+      assert.equal(body.data.due_date, await tenDaysFromToday());
     });
 
     it('generates the bill as Unpaid, due 10 days from today', async () => {
       const { status, body } = await api('POST', '/bills/generate', { token: admin, body: { reading_id: readingId } });
       assert.equal(status, 201, body.message);
       assert.equal(body.data.status, 'Unpaid');
-      // 10 days from today (one day either way: the database and this test may see a different date at midnight)
-      const due = body.data.due_date.slice(0, 10);
-      assert.ok([day(9), day(10), day(11)].includes(due), `due ${due}`);
+      assert.equal(body.data.due_date, await tenDaysFromToday());
       billId = body.data.id;
     });
 
@@ -279,11 +316,9 @@ describe('API', { skip: skipReason }, () => {
   // ---------------------------------------------------------------------
   // Shared by the part-month and penalty tests below
   // ---------------------------------------------------------------------
-  const today = new Date().toISOString().slice(0, 10);
-  const firstOfMonth = `${today.slice(0, 8)}01`;
+  const firstOfMonth = `${dayFromNow(0).slice(0, 8)}01`;
   const [year, month] = firstOfMonth.split('-').map(Number);
   const fifteenthOfLastMonth = new Date(Date.UTC(year, month - 2, 15)).toISOString().slice(0, 10);
-  const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
   const daysBetween = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
 
   async function addCustomer(fullName) {
@@ -304,7 +339,7 @@ describe('API', { skip: skipReason }, () => {
   async function addConnection(customerId) {
     const { status, body } = await api('POST', '/connections', {
       token: admin,
-      body: { customer_id: customerId, connection_type: 'Single Phase', installation_date: daysAgo(90) },
+      body: { customer_id: customerId, connection_type: 'Single Phase', installation_date: dayFromNow(-90) },
     });
     assert.equal(status, 201, body.message);
     return body.data.id;
@@ -375,6 +410,20 @@ describe('API', { skip: skipReason }, () => {
       assert.equal(Number(body.data.total_amount), Number(part.rows[0].total_amount));
     });
 
+    /** POST /bills/generate answers NOT_LAST_MONTH and saves nothing, also when a part month is asked for. */
+    async function refusesToSave(readingId, connectionId) {
+      for (const partMonth of [false, true]) {
+        const { status, body } = await api('POST', '/bills/generate', {
+          token: admin,
+          body: { reading_id: readingId, part_month: partMonth },
+        });
+        assert.equal(status, 400);
+        assert.equal(body.code, 'NOT_LAST_MONTH');
+      }
+      const { rows } = await sql('SELECT COUNT(*)::int AS n FROM bills WHERE connection_id = $1', [connectionId]);
+      assert.equal(rows[0].n, 0);
+    }
+
     it('refuses a bill for a month before last month (only last month can be billed)', async () => {
       const connectionId = await addConnection(await addCustomer('Old Month Customer'));
       // a reading on the 1st of last month: its bill would be for the month before last month
@@ -384,6 +433,15 @@ describe('API', { skip: skipReason }, () => {
       assert.equal(status, 400);
       assert.equal(body.code, 'NOT_LAST_MONTH');
       assert.match(body.message, /last month only/);
+      await refusesToSave(oldReading, connectionId);
+    });
+
+    it('refuses a bill for this month (it is billed next month)', async () => {
+      const connectionId = await addConnection(await addCustomer('Too Early Customer'));
+      // a reading on the 2nd of this month: its last day, the 1st, is in this month
+      const earlyReading = await addReading(connectionId, firstOfMonth, 1080, 1000);
+      await sql('UPDATE meter_readings SET reading_date = $2::date + 1 WHERE id = $1', [earlyReading, firstOfMonth]);
+      await refusesToSave(earlyReading, connectionId);
     });
 
     it('tells the page which month can be billed (last month)', async () => {
@@ -410,6 +468,7 @@ describe('API', { skip: skipReason }, () => {
     it('bills both readings back to back, so no units are lost', async () => {
       const second = await api('POST', '/bills/generate', { token: admin, body: { reading_id: secondReading, part_month: true } });
       assert.equal(second.status, 201, second.body.message);
+      assert.equal(second.body.data.due_date, await tenDaysFromToday()); // a part month is due in 10 days too
       const first = await api('POST', '/bills/generate', { token: admin, body: { reading_id: firstReading, part_month: true } });
       assert.equal(first.status, 201, first.body.message);
       assert.equal(daysBetween(first.body.data.billing_period_end, second.body.data.billing_period_start), 1);
@@ -575,6 +634,31 @@ describe('API', { skip: skipReason }, () => {
       assert.ok(saved.done_at);
       assert.equal(saved.emailed, false);
       assert.equal(await shownNotice(billId), 'Failed');
+
+      // Once the bill is paid there is no reason left to contact the customer
+      const paid = await api('POST', `/bills/${billId}/mark-paid`, { token: admin, body: { method: 'Cash' } });
+      assert.equal(paid.status, 200, paid.body?.message);
+      assert.equal(await shownNotice(billId), 'Not needed');
+    });
+
+    it('does not call an email failed when the bill was paid or the penalty waived before the next try', async () => {
+      const paidBill = await lateBill();
+      const waivedBill = await lateBill();
+      await withFakeBrevo(503, check);
+      assert.equal(await shownNotice(paidBill), 'Trying again');
+      const paid = await api('POST', `/bills/${paidBill}/mark-paid`, { token: admin, body: { method: 'Cash' } });
+      assert.equal(paid.status, 200, paid.body?.message);
+      const waived = await api('POST', `/bills/${waivedBill}/waive-late-fee`, { token: admin, body: { reason: 'First time late' } });
+      assert.equal(waived.status, 200, waived.body?.message);
+
+      await tryAgainNow(paidBill);
+      await tryAgainNow(waivedBill);
+      await withFakeBrevo(201, async (calls) => {
+        await check();
+        assert.equal(calls.length, 0, 'nobody is emailed about a bill that is settled');
+      });
+      assert.equal(await shownNotice(paidBill), 'Not needed');
+      assert.equal(await shownNotice(waivedBill), 'Not needed');
     });
 
     it('finishes at once when the customer has no real email address', async () => {

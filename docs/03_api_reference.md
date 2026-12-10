@@ -44,7 +44,7 @@ Base URL: `http://localhost:5000/api`
 - **Username:** 3 to 20 characters, only `a-z 0-9 . _`, starts and ends with a letter or number, no `..` / `__`, not a system word (`admin`, `support`, `root`, `api`, `login` ...). Saved in small letters.
 - **Email:** before the `@` letters, numbers and `. _ - +` (no dot at the start / end, no `..`, up to 64); after the `@` words of letters, numbers and `-` (no `-` at the start / end of a word) and an ending of 2+ letters (`.com`, `.co.uk`); 254 characters at most.
 - **Password:** 8 to 64 characters with a capital and a small letter, a number and a symbol (or a passphrase of 3+ words, 16+ characters); not containing the name, username, email or phone; no `password`, `qwerty`, `1234`, `abcd`, `aaaa`.
-- **Phone:** saved with the country code (`+8801712345678`); the number must have the right length for its country (`utils/countries.js`). Bangladesh: a mobile number `+880 1XXXXXXXXX` (013 to 019).
+- **Phone:** saved with the country code (`+8801712345678`); the number must have the right length for its country (`utils/countries.js`). Bangladesh: a mobile number `+880 1XXX-XXXXXX` (013 to 019).
 
 **Role Based Login:** when `role` is sent, the account must have that role, otherwise the answer is `403` ("This is an admin account. Switch to the Admin tab to log in." or "This is a customer account. Switch to the Customer tab to log in.", with `code: "WRONG_TAB"`). Sign up always creates a `customer` login + customer profile; admin accounts are never created here.
 
@@ -122,7 +122,7 @@ A bill not paid by its due date gets a penalty: `rate_percent` % of the bill amo
 
 | Method | URL | Body / query | Notes |
 | --- | --- | --- | --- |
-| GET | `/penalties?page=&limit=` | | runs `check_overdue_bills()` first. `{ settings: { rate_percent, red_zone_months }, totals, bills (ONE PAGE of bills with a penalty, newest first, + notice: Sent / Trying again / Failed / No email / Earlier / null = not yet), bills_page: { page, limit, total }, red_zone (the 100 worst customers) }`. `limit` 50 by default, at most 200 |
+| GET | `/penalties?page=&limit=` | | runs `check_overdue_bills()` first. `{ settings: { rate_percent, red_zone_months }, totals, bills (ONE PAGE of bills with a penalty, newest first, + notice: Sent / Trying again / Failed / Not needed / No email / Earlier / null = not yet), bills_page: { page, limit, total }, red_zone (the 100 worst customers) }`. `limit` 50 by default, at most 200 |
 | PUT | `/penalties/settings` | `{ "rate_percent": 5, "red_zone_months": 3 }` | rate 0 to 50 (0 = no penalties: bills that become late while it is 0 never get one), red zone 2 to 12 months. An empty or missing rate is refused (**400**), it never becomes 0. A new rate is used for the next penalties only: bills that are already late get the old rate first |
 | POST | `/penalties/check` | | adds the penalties that are due and sends the emails + inbox messages (each one only once, `penalty_notices`) for bills that still have money to pay. Penalties from before `15` was installed are never emailed. A send that stopped half way is tried again after 15 minutes; an email that the email service did not take is tried again later, 6 tries in about 3 days. After 3 failed emails in a row a check sends no more emails (the inbox messages are still saved). Answer `{ penalties, red_zone, emails_sent, emails_waiting, emails_failed }`: the notices it worked on, and what happened to their emails (waiting = tried again later, failed = given up). The backend also does this when it starts and every 30 minutes |
 

@@ -31,6 +31,7 @@ export async function getPenalties(req, res) {
        FROM bill_balance bb WHERE bb.late_fee > bb.waived`
     ),
     // notice: 'Sent', 'No email' (no real address), 'Earlier' (a penalty from before the emails started),
+    //         'Not needed' (not sent, and the bill is paid or the penalty waived now),
     //         'Trying again' (the email service did not take it), 'Failed' (it will not be tried again),
     //         null = not sent yet
     query(
@@ -40,11 +41,11 @@ export async function getPenalties(req, res) {
               ROUND(bb.late_fee * 100 / NULLIF(b.total_amount, 0), 1) AS penalty_percent,
               CASE WHEN n.skipped THEN 'Earlier'
                    WHEN n.emailed THEN 'Sent'
-                   -- only a bill that still has a penalty and money to pay is tried again (utils/penalties.js)
-                   WHEN n.failed_tries > 0 AND n.done_at IS NULL AND bb.late_fee > bb.waived AND bb.balance > 0
-                        THEN 'Trying again'
-                   WHEN n.failed_tries > 0 THEN 'Failed'
-                   WHEN n.done_at IS NOT NULL THEN 'No email' END AS notice
+                   WHEN n.done_at IS NOT NULL AND n.failed_tries = 0 THEN 'No email'
+                   -- only a bill that still has a penalty and money to pay is emailed (utils/penalties.js)
+                   WHEN bb.late_fee <= bb.waived OR bb.balance <= 0 THEN 'Not needed'
+                   WHEN n.done_at IS NOT NULL THEN 'Failed'
+                   WHEN n.failed_tries > 0 THEN 'Trying again' END AS notice
        FROM bills b
        JOIN bill_balance bb ON bb.bill_id = b.id
        JOIN connections co ON co.id = b.connection_id

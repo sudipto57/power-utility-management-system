@@ -110,7 +110,7 @@ export async function getMyDashboard(req, res) {
     ),
     // kWh used per month (all meters together), last 6 readings months
     query(
-      `SELECT to_char(mr.reading_date - 1, 'Mon YYYY') AS month, date_trunc('month', mr.reading_date - 1) AS month_start,
+      `SELECT to_char(mr.reading_date - 1, 'Mon YYYY') AS month, date_trunc('month', mr.reading_date - 1)::date AS month_start,
               SUM(mr.current_reading - mr.previous_reading) AS units
        FROM meter_readings mr JOIN connections co ON co.id = mr.connection_id
        WHERE co.customer_id = $1 AND mr.status = 'Verified'

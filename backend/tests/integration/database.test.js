@@ -110,6 +110,34 @@ describe('database rules', { skip: skipReason }, () => {
     }
   });
 
+  it('uses the date in Bangladesh, also when the database server runs on UTC', async () => {
+    const { rows } = await sql("SELECT current_setting('TimeZone') AS zone, CURRENT_DATE = (NOW() AT TIME ZONE 'Asia/Dhaka')::date AS same_day");
+    assert.deepEqual(rows[0], { zone: 'Asia/Dhaka', same_day: true });
+  });
+
+  // Supabase's transaction pooler (port 6543) gives every transaction any connection it has free, so a time zone
+  // that was set once, when the connection was opened, may be missing. Here the connection has another one.
+  it('uses the date in Bangladesh on a connection that was set to another time zone', async () => {
+    const { default: pool, withTransaction } = await import('../../src/config/db.js');
+    const zone = async (run) => (await run("SELECT current_setting('TimeZone') AS zone")).rows[0].zone;
+    const client = await pool.connect();
+    await client.query("SET TIME ZONE 'America/New_York'");
+    const { processID } = client;
+    client.release(); // the pool gives this connection to the next query
+    try {
+      assert.equal((await sql('SELECT pg_backend_pid() AS pid')).rows[0].pid, processID, 'the same connection is used');
+      assert.equal(await zone(sql), 'Asia/Dhaka');
+      assert.equal(await withTransaction((c) => zone((text) => c.query(text))), 'Asia/Dhaka');
+    } finally {
+      await sql('RESET TIME ZONE');
+    }
+  });
+
+  it('keeps working after the database closes a connection in the middle of a query', async () => {
+    await assert.rejects(sql('SELECT pg_terminate_backend(pg_backend_pid())'));
+    assert.equal((await sql('SELECT 1 AS ok')).rows[0].ok, 1);
+  });
+
   it('gives a full month the 10th as due date, and a part month 10 days after its last day', async () => {
     await inRollback(async (client) => {
       const { connectionId } = await newCustomer(client);

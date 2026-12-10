@@ -1,6 +1,7 @@
 // PostgreSQL connection pool (works with Supabase and with a local PostgreSQL).
 import pg from 'pg';
 import env from './env.js';
+import { TIME_ZONE } from '../utils/constants.js';
 
 const { Pool, types } = pg;
 
@@ -28,9 +29,14 @@ pool.on('error', (err) => {
   console.error('[db] idle connection error:', err.message);
 });
 
+// Every transaction uses the date in Bangladesh, so CURRENT_DATE (last month, due dates, late bills, payment
+// dates) changes at midnight in Dhaka and not at 6 AM. It is set for each transaction, not once per connection:
+// Supabase's transaction pooler (port 6543) may run every transaction on a different connection.
+const BEGIN = `BEGIN; SET LOCAL TIME ZONE '${TIME_ZONE}'`;
+
 /** Run one SQL statement. Always pass user values in `params` ($1, $2 ...). */
 export function query(text, params = []) {
-  return pool.query(text, params);
+  return withTransaction((client) => client.query(text, params));
 }
 
 /**
@@ -42,8 +48,12 @@ export function query(text, params = []) {
  */
 export async function withTransaction(work, userId = null) {
   const client = await pool.connect();
+  // Without a listener, a connection that breaks while it is used would stop the whole API.
+  // The query that was running fails with the same error, so the caller still hears about it.
+  const onError = (err) => console.error('[db] connection lost:', err.message);
+  client.on('error', onError);
   try {
-    await client.query('BEGIN');
+    await client.query(BEGIN);
     if (userId) await setAuditUser(client, userId);
     const result = await work(client);
     await client.query('COMMIT');
@@ -52,6 +62,7 @@ export async function withTransaction(work, userId = null) {
     await client.query('ROLLBACK').catch(() => {});
     throw err;
   } finally {
+    client.off('error', onError);
     client.release();
   }
 }

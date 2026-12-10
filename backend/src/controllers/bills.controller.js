@@ -207,7 +207,8 @@ const BILLABLE_PER_PAGE = { defaultLimit: 500, maxLimit: 1000 };
 
 // GET /api/bills/billable?page=&limit=   -> verified readings without a bill, with their billing month.
 // full_month = false: the period is not 1st to last day; an admin bills it as a part month.
-// Only readings whose bill_month is meta.bill_month (last month) can be billed.
+// Only readings whose bill_month is meta.bill_month (last month) can be billed, so they come first:
+// however many readings of this month are waiting, they never push last month off the page.
 // Answer: { data: [...one page...], meta: { page, limit, total } }
 export async function listBillable(req, res) {
   const { page, limit, offset } = parsePaging(req.query, BILLABLE_PER_PAGE);
@@ -225,7 +226,7 @@ export async function listBillable(req, res) {
      CROSS JOIN LATERAL bill_period(mr.connection_id, mr.reading_date) p
      WHERE mr.status = 'Verified'
        AND NOT EXISTS (SELECT 1 FROM bills b WHERE b.connection_id = mr.connection_id AND b.billing_period_end = mr.reading_date - 1)
-     ORDER BY p.period_end DESC, c.full_name, mr.id
+     ORDER BY (date_trunc('month', p.period_end) = ${LAST_MONTH_SQL}) DESC, p.period_end DESC, c.full_name, mr.id
      LIMIT $1 OFFSET $2`,
     [limit, offset]
   );

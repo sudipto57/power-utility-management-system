@@ -107,7 +107,10 @@ export default function GenerateBill() {
   const thisMonth = readings.filter((r) => r.bill_month === billMonth);
   const fullMonth = thisMonth.filter((r) => r.full_month);
   const notFullMonth = thisMonth.filter((r) => !r.full_month);
-  const otherMonths = readings.length - thisMonth.length; // older months (closed) or this month (next time)
+  // The server sends last month first. A page full of last month = more of last month may still wait;
+  // otherwise all of last month is here and the rest is older (closed) or this month (next time).
+  const moreWaiting = totalWaiting > readings.length && thisMonth.length === readings.length;
+  const otherMonths = moreWaiting ? 0 : totalWaiting - thisMonth.length;
   const monthValue = billMonth.slice(0, 7); // '2026-11' for the calendar
   const lastDay = billMonth ? new Date(Number(billMonth.slice(0, 4)), Number(billMonth.slice(5, 7)), 0).getDate() : 0;
   const options = fullMonth.map((r) => ({
@@ -199,9 +202,9 @@ export default function GenerateBill() {
                   month.
                 </p>
               )}
-              {totalWaiting > readings.length && (
+              {moreWaiting && (
                 <p className="text-xs text-sand-500">
-                  Showing the newest {formatNumber(readings.length)} of {formatNumber(totalWaiting)} readings waiting for a
+                  Showing {formatNumber(readings.length)} of {formatNumber(totalWaiting)} readings waiting for a
                   bill. Bill these first and the rest appear here.
                 </p>
               )}

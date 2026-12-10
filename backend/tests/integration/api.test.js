@@ -392,6 +392,21 @@ describe('API', { skip: skipReason }, () => {
       assert.equal(body.meta.bill_month, new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 10));
     });
 
+    it('puts last month first, so newer readings of this month never push it off the page', async () => {
+      // a newer reading: taken on the 2nd of this month, so its bill month is this month (cannot be billed yet)
+      const connectionId = await addConnection(await addCustomer('This Month Customer'));
+      const newerReading = await addReading(connectionId, firstOfMonth, 1080, 1000);
+      await sql("UPDATE meter_readings SET reading_date = $2::date + 1 WHERE id = $1", [newerReading, firstOfMonth]);
+
+      const all = await api('GET', '/bills/billable', { token: admin });
+      const newer = all.body.data.find((r) => r.id === newerReading);
+      assert.equal(newer?.bill_month, firstOfMonth, 'the newer reading waits for a bill for this month');
+
+      const { status, body } = await api('GET', '/bills/billable?limit=1', { token: admin });
+      assert.equal(status, 200, body.message);
+      assert.equal(body.data[0].bill_month, body.meta.bill_month);
+    });
+
     it('bills both readings back to back, so no units are lost', async () => {
       const second = await api('POST', '/bills/generate', { token: admin, body: { reading_id: secondReading, part_month: true } });
       assert.equal(second.status, 201, second.body.message);

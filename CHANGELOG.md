@@ -17,6 +17,10 @@ What changed in Sparkility, newest first. Dates are 2026. The format follows
 ### Added
 - *Add customer* (admin): an eye button to show or hide the password, like on the login card.
 
+### Fixed
+- **Generate bill** always shows last month's readings. The list holds 500 readings, newest first, so 500 or more
+  readings of this month could hide last month's. Last month now comes first (`GET /bills/billable`).
+
 ## 10 Dec
 
 Run the newest `database/15_band_rates_and_penalties.sql` on every database **before** the new backend starts

@@ -3,6 +3,20 @@
 What changed in Sparkility, newest first. Dates are 2026. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 10 Dec (afternoon)
+
+### Changed
+- **Generate bill: last month only.** The *Billing month* is a calendar that opens on last month and allows only
+  last month (in December 2026: November 2026, from its 1st to its last day). Older months cannot be billed any more
+  (`400 NOT_LAST_MONTH`), and this month's readings are billed next month.
+- **Due 10 days after the bill is made** (it was the 10th of the next month).
+- **Phone numbers** are written the same way everywhere: `+880 1712-345678` (a space after the country code, a
+  dash after the first four digits). The phone box puts the dash in while you type; customer search also finds a
+  phone typed that way. New `components/common/PhoneNumber.jsx` shows a saved number.
+
+### Added
+- *Add customer* (admin): an eye button to show or hide the password, like on the login card.
+
 ## 10 Dec
 
 Run the newest `database/15_band_rates_and_penalties.sql` on every database **before** the new backend starts

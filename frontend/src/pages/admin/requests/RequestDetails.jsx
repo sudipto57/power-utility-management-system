@@ -16,6 +16,7 @@ import { PageSkeleton } from '../../../components/common/Skeleton';
 import { Field, Select, Textarea } from '../../../components/common/FormField';
 import { REQUEST_PRIORITIES, REQUEST_STATUSES } from '../../../utils/options';
 import { formatDateTime } from '../../../utils/format';
+import PhoneNumber from '../../../components/common/PhoneNumber';
 
 /** Feature 13: admin sees a request, changes its status, assigns staff, adds notes. */
 export default function RequestDetails() {
@@ -165,7 +166,7 @@ export default function RequestDetails() {
               {request.customer_number}
             </InfoRow>
             <InfoRow icon="phone" label="Phone">
-              {request.customer_phone}
+              <PhoneNumber value={request.customer_phone} />
             </InfoRow>
             <InfoRow icon="mapPin" label="Address">
               {request.customer_address}

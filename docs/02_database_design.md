@@ -174,7 +174,7 @@ erDiagram
 
 Example, 250 kWh residential single phase: 250 × 9.10 = **2,275.00** → +84 → 2,359.00 → +117.95 VAT → **2,476.95**. 1,030 kWh three phase: 1,030 × 17.35 = 17,870.50 → +252 → +906.13 VAT → **19,028.63**.
 
-**One bill = one full month.** The readings are taken on the 1st of each month, so a bill covers the 1st to the last day of one month (`bill_period()`); any other period is refused unless the admin bills it as a **part month** (`calculate_part_month_bill()`: fixed charge for the days only, band chosen for a 30-day month). The bill is due **10 days after its period ends**: the 10th of the next month for a full month, another day for a part month. A bill made after that day is due 10 days from today.
+**One bill = one full month.** The readings are taken on the 1st of each month, so a bill covers the 1st to the last day of one month (`bill_period()`); any other period is refused unless the admin bills it as a **part month** (`calculate_part_month_bill()`: fixed charge for the days only, band chosen for a 30-day month). Since 10 Dec 2026 bills are made for **last month only** (in December: November) and are due **10 days from the day the bill is made** (`backend/src/controllers/bills.controller.js`; the `due_date` that `bill_period()` still returns is no longer used for new bills).
 
 ## How "Paid / Unpaid" works
 

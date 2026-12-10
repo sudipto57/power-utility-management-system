@@ -19,6 +19,10 @@ import BarChart from '../../components/charts/BarChart';
 import DoughnutChart from '../../components/charts/DoughnutChart';
 import { CHART_COLORS } from '../../components/charts/colors';
 import { formatMoney, formatNumber, timeAgo } from '../../utils/format';
+import PhoneNumber from '../../components/common/PhoneNumber';
+
+// A requested change as text: a phone number is written +880 1712-345678
+const shownValue = (request, value) => (request.field === 'phone' && value ? <PhoneNumber value={value} /> : value);
 
 const STATUS_COLORS = {
   Paid: CHART_COLORS.emerald,
@@ -447,8 +451,8 @@ function ChangeRequestsSection({ onChanged, refreshKey }) {
                   </span>
                 </div>
                 <p className="mt-3 break-all text-sm text-sand-600">
-                  {r.old_value || '—'} <Icon name="arrowRight" className="inline h-3.5 w-3.5 text-sand-500" />{' '}
-                  <b className="text-sand-900">{r.new_value}</b>
+                  {shownValue(r, r.old_value) || '—'} <Icon name="arrowRight" className="inline h-3.5 w-3.5 text-sand-500" />{' '}
+                  <b className="text-sand-900">{shownValue(r, r.new_value)}</b>
                 </p>
                 {r.reason && <p className="mt-1 text-xs text-sand-500">Reason: {r.reason}</p>}
                 <div className="mt-4 flex gap-2">
@@ -485,7 +489,7 @@ function ChangeRequestsSection({ onChanged, refreshKey }) {
           <div className="space-y-3">
             <p className="text-sm text-sand-600">
               {rejecting.customer_name} asked to change their {rejecting.field_label.toLowerCase()} to{' '}
-              <b className="break-all">{rejecting.new_value}</b>.
+              <b className="break-all">{shownValue(rejecting, rejecting.new_value)}</b>.
             </p>
             <Field label="Note for the customer (optional)">
               <Textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Please visit the office with your NID" />

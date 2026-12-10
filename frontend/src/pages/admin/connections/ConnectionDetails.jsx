@@ -18,6 +18,7 @@ import ReplaceMeterModal from '../../../components/connections/ReplaceMeterModal
 import LineChart from '../../../components/charts/LineChart';
 import { CHART_COLORS } from '../../../components/charts/colors';
 import { formatDate, formatMoney, formatNumber } from '../../../utils/format';
+import PhoneNumber from '../../../components/common/PhoneNumber';
 
 export default function ConnectionDetails() {
   const { id } = useParams();
@@ -198,7 +199,7 @@ export default function ConnectionDetails() {
             {co.customer_type}
           </InfoRow>
           <InfoRow icon="phone" label="Phone">
-            {co.customer_phone}
+            <PhoneNumber value={co.customer_phone} />
           </InfoRow>
         </Card>
       </div>

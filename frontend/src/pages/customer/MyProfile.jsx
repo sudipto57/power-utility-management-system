@@ -28,6 +28,10 @@ import { fullPhone, phoneProblem } from '../../utils/phone';
 import { emailProblem } from '../../utils/accountRules';
 import { PageSkeleton } from '../../components/common/Skeleton';
 import { formatDate, formatDateTime } from '../../utils/format';
+import PhoneNumber from '../../components/common/PhoneNumber';
+
+// A requested change as text: a phone number is written +880 1712-345678
+const shownValue = (request, value) => (request.field === 'phone' && value ? <PhoneNumber value={value} /> : value);
 
 // What the customer can ask the office to change (name and address they change alone)
 const CHANGE_OPTIONS = [
@@ -80,7 +84,7 @@ export default function MyProfile() {
         <Card title="Contact details" className="animate-fade-up lg:col-span-2" style={{ animationDelay: '60ms' }}>
           <div className="grid sm:grid-cols-2 sm:gap-x-6">
             <InfoRow icon="phone" label="Phone">
-              {p.phone}
+              <PhoneNumber value={p.phone} />
             </InfoRow>
             <InfoRow icon="mail" label="Email">
               {p.email}
@@ -161,8 +165,8 @@ export default function MyProfile() {
                     {r.meter_number && <span className="font-mono text-sand-500"> · {r.meter_number}</span>}
                   </p>
                   <p className="mt-0.5 break-all text-sm text-sand-600">
-                    {r.old_value || '—'} <Icon name="arrowRight" className="inline h-3.5 w-3.5 text-sand-500" />{' '}
-                    <b className="text-sand-900">{r.new_value}</b>
+                    {shownValue(r, r.old_value) || '—'} <Icon name="arrowRight" className="inline h-3.5 w-3.5 text-sand-500" />{' '}
+                    <b className="text-sand-900">{shownValue(r, r.new_value)}</b>
                   </p>
                   {r.admin_note && <p className="mt-1 text-xs text-sand-500">Office note: {r.admin_note}</p>}
                 </div>

@@ -51,7 +51,10 @@ export async function listCustomers(req, res) {
   const { rows } = await query(
     `${CUSTOMER_SELECT}
      WHERE ($1::text IS NULL OR c.customer_number ILIKE $1 OR c.full_name ILIKE $1
-            OR c.phone ILIKE $1 OR c.email ILIKE $1 OR c.address ILIKE $1)
+            OR c.phone ILIKE $1 OR c.email ILIKE $1 OR c.address ILIKE $1
+            -- a phone typed as it is shown (+880 1712-345678): compare the digits only
+            OR ($1 ~ '^[%+0-9 -]+$' AND length(regexp_replace($1, '[^0-9]', '', 'g')) >= 4
+                AND c.phone LIKE '%' || regexp_replace($1, '[^0-9]', '', 'g') || '%'))
        AND ($2::text IS NULL OR c.status = $2)
        AND ($3::text IS NULL OR c.customer_type = $3)
      -- newest first: the number at the end of CUST-201 is compared as a number, so new sign-ups are on top

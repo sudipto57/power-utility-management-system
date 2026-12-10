@@ -3,7 +3,7 @@
 // Planned power cuts are NOT written here: admins post them on the "Outage notices" page
 // (table outage_notices) and the strip shows them first.
 export const ANNOUNCEMENTS = [
-  { icon: 'calendar', text: 'Each bill shows its due date: the 10th of the next month for a full month. A bill paid later gets a penalty.' },
+  { icon: 'calendar', text: 'Each bill is for last month and is due 10 days after it is made. A bill paid later gets a penalty.' },
   { icon: 'bolt', text: 'Power outage? Open My Requests → New request → Power Outage, and our team will follow up.' },
   { icon: 'bulb', text: 'Save energy: switch off lights and fans when you leave a room.' },
 ];

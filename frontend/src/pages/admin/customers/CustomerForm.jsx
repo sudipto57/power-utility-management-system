@@ -9,7 +9,7 @@ import Icon from '../../../components/common/Icon';
 import FormError from '../../../components/common/FormError';
 import ErrorState from '../../../components/common/ErrorState';
 import { PageSkeleton } from '../../../components/common/Skeleton';
-import { Field, Input, Select, Textarea } from '../../../components/common/FormField';
+import { Field, Input, PasswordInput, Select, Textarea } from '../../../components/common/FormField';
 import PhoneInput from '../../../components/common/PhoneInput';
 import RuleList from '../../../components/common/RuleList';
 import { fullPhone, loadCountries, phoneProblem, splitPhone } from '../../../utils/phone';
@@ -192,7 +192,7 @@ export default function CustomerForm() {
                 </div>
                 <div>
                   <Field label="Password" required>
-                    <Input type="password" value={form.password} onChange={set('password')} autoComplete="new-password" />
+                    <PasswordInput value={form.password} onChange={set('password')} autoComplete="new-password" />
                   </Field>
                   {form.password && <RuleList rules={passwordRules(form.password, aboutLogin)} />}
                 </div>

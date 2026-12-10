@@ -17,6 +17,7 @@ import ConfirmDialog from '../../../components/common/ConfirmDialog';
 import { CUSTOMER_STATUSES, CUSTOMER_TYPES } from '../../../utils/options';
 import CustomerAvatar from '../../../components/common/CustomerAvatar';
 import { formatMoney } from '../../../utils/format';
+import PhoneNumber from '../../../components/common/PhoneNumber';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 // Joined in the last 7 days (shows a small "New" label in the list)
@@ -96,7 +97,7 @@ export default function CustomerList() {
         </div>
       ),
     },
-    { key: 'phone', header: 'Phone' },
+    { key: 'phone', header: 'Phone', render: (c) => <PhoneNumber value={c.phone} /> },
     { key: 'customer_type', header: 'Type', render: (c) => <StatusBadge status={c.customer_type} /> },
     { key: 'connections_count', header: 'Services', className: 'text-center' },
     {

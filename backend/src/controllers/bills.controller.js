@@ -65,6 +65,11 @@ export async function findBill(id) {
   return { ...rows[0], payments: payments.rows, adjustments: adjustments.rows };
 }
 
+// The only month that can be billed: last month (its 1st day). In December 2026 that is November 2026.
+const LAST_MONTH_SQL = "(date_trunc('month', CURRENT_DATE) - INTERVAL '1 month')";
+// The due date of a new bill: 10 days from the day the bill is made
+const DUE_DATE_SQL = '(CURRENT_DATE + 10)';
+
 /**
  * Works out a bill for one meter reading WITHOUT saving it.
  * Uses the database functions calculate_bill_amount() (a full month) and
@@ -99,16 +104,28 @@ async function calculateFromReading(db, readingId, { lock = false, partMonth = f
   // A bill normally covers ONE full month (1st to the last day), so the readings are taken
   // on the 1st of each month. Any other period (a new connection, a late reading) is billed
   // only when the admin asks for a part-month bill, so those units are never lost.
-  // Due date: 10 days after the period ends (the 10th of the next month for a full month); a bill
-  // made after that day gets 10 days from today. bill_period(): database/15_band_rates_and_penalties.sql
+  // bill_period(): database/15_band_rates_and_penalties.sql
+  // Since 10 Dec 2026 (team decision): bills are made for LAST MONTH only (in December: November),
+  // and the customer has 10 days from the day the bill is made (bill_due_date below).
   const periodResult = await db.query(
-    `SELECT *, (period_end - period_start + 1) AS days,
-            to_char(period_end, 'Mon YYYY') AS period_label,
-            to_char(period_start, 'FMDD Mon YYYY') || ' - ' || to_char(period_end, 'FMDD Mon YYYY') AS dates_label
-     FROM bill_period($1, $2::date)`,
+    `SELECT p.period_start, p.period_end, p.full_month, (p.period_end - p.period_start + 1) AS days,
+            to_char(p.period_end, 'Mon YYYY') AS period_label,
+            to_char(p.period_start, 'FMDD Mon YYYY') || ' - ' || to_char(p.period_end, 'FMDD Mon YYYY') AS dates_label,
+            to_char(p.period_end, 'FMMonth YYYY') AS month_label,
+            date_trunc('month', p.period_end) = ${LAST_MONTH_SQL} AS last_month,
+            to_char(${LAST_MONTH_SQL}, 'FMMonth YYYY') AS last_month_label,
+            ${DUE_DATE_SQL} AS due_date
+     FROM bill_period($1, $2::date) p`,
     [reading.connection_id, reading.reading_date]
   );
   const period = periodResult.rows[0];
+  if (!period.last_month) {
+    throw new ApiError(
+      400,
+      `Bills are made for last month only (${period.last_month_label}). This reading is for ${period.month_label}.`,
+      'NOT_LAST_MONTH'
+    );
+  }
   const isPartMonth = !period.full_month;
   if (isPartMonth && !partMonth) {
     throw new ApiError(
@@ -190,6 +207,7 @@ const BILLABLE_PER_PAGE = { defaultLimit: 500, maxLimit: 1000 };
 
 // GET /api/bills/billable?page=&limit=   -> verified readings without a bill, with their billing month.
 // full_month = false: the period is not 1st to last day; an admin bills it as a part month.
+// Only readings whose bill_month is meta.bill_month (last month) can be billed.
 // Answer: { data: [...one page...], meta: { page, limit, total } }
 export async function listBillable(req, res) {
   const { page, limit, offset } = parsePaging(req.query, BILLABLE_PER_PAGE);
@@ -197,7 +215,7 @@ export async function listBillable(req, res) {
     `SELECT mr.id, mr.reading_date, (mr.current_reading - mr.previous_reading) AS consumption,
             meter_number_on(co.id, mr.reading_date) AS meter_number,
             c.full_name AS customer_name, c.customer_number,
-            p.period_start, p.period_end, p.full_month, p.due_date,
+            p.period_start, p.period_end, p.full_month, ${DUE_DATE_SQL} AS due_date,
             (p.period_end - p.period_start + 1) AS days,
             date_trunc('month', p.period_end)::date AS bill_month,
             COUNT(*) OVER ()::int AS total_rows
@@ -212,7 +230,12 @@ export async function listBillable(req, res) {
     [limit, offset]
   );
   const total = rows[0]?.total_rows ?? (offset === 0 ? 0 : await countBillable());
-  res.json({ data: rows.map(({ total_rows: _total, ...row }) => row), meta: { page, limit, total } });
+  // bill_month: the only month that can be billed now (last month), for the calendar on the page
+  const month = await query(`SELECT ${LAST_MONTH_SQL}::date AS bill_month, ${DUE_DATE_SQL} AS due_date`);
+  res.json({
+    data: rows.map(({ total_rows: _total, ...row }) => row),
+    meta: { page, limit, total, ...month.rows[0] },
+  });
 }
 
 /** How many readings wait for a bill (only needed for a page after the last one). */
@@ -226,7 +249,7 @@ async function countBillable() {
 }
 
 // POST /api/bills/generate   body: { reading_id, part_month }
-// The due date comes from bill_period() in database/15: the 10th of the next month for a full month.
+// Last month only (400 NOT_LAST_MONTH otherwise); due 10 days from today (calculateFromReading).
 export async function generateBill(req, res) {
   const readingId = requireUuid(req.body?.reading_id, 'reading');
   const partMonth = optionalFlag(req.body?.part_month, 'Part month');

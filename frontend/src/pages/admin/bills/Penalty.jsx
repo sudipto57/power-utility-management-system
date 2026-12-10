@@ -70,8 +70,8 @@ function SettingsCard({ settings, onSaved }) {
     <Card title="Penalty rules" className="animate-fade-up" style={{ animationDelay: '60ms' }}>
       <div className="space-y-4">
         <p className="rounded-xl bg-sand-50 p-3 text-xs leading-relaxed text-sand-600">
-          A bill for a full month is due on the <b className="text-sand-800">10th</b> of the next month. A bill not paid
-          by its due date gets a penalty: a percentage of the bill amount, added once.
+          A bill is due <b className="text-sand-800">10 days</b> after it is made. A bill not paid by its due date gets a
+          penalty: a percentage of the bill amount, added once.
         </p>
         <Field label="Penalty rate (% of the bill amount)" required hint="0 to 50. 0 = no penalties: bills that become late while it is 0 never get one">
           <Input type="number" min="0" max="50" step="0.5" value={rate} onChange={(e) => setRate(e.target.value)} />

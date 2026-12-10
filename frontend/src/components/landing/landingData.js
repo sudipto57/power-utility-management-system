@@ -109,7 +109,7 @@ export const FAQS = [
   },
   {
     q: 'How is my bill calculated?',
-    a: 'From your meter readings: the units you used in the month × the rate of the band they fall in (the more units, the higher the rate), plus a fixed charge and tax. A bill for a full month is due on the 10th of the next month.',
+    a: 'From your meter readings: the units you used in the month × the rate of the band they fall in (the more units, the higher the rate), plus a fixed charge and tax. Each bill is for last month and is due 10 days after it is made.',
   },
   {
     q: 'I signed up but I see no bills yet. Why?',

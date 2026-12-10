@@ -3,6 +3,7 @@ import PrintStamp from '../common/PrintStamp';
 import StatusBadge from '../common/StatusBadge';
 import useCountUp from '../../hooks/useCountUp';
 import { formatDate, formatMoney, formatNumber } from '../../utils/format';
+import PhoneNumber from '../common/PhoneNumber';
 
 // "1,030 kWh × ৳17.35": every unit is charged at the rate of its band (unit_rate comes from the API)
 function energyText(bill) {
@@ -39,7 +40,9 @@ export default function BillInvoice({ bill }) {
             <p className="mt-2 font-bold text-sand-900">{bill.customer_name}</p>
             <p className="text-sm text-sand-600">{bill.customer_number}</p>
             <p className="mt-1 text-sm text-sand-600">{bill.customer_address}</p>
-            <p className="text-sm text-sand-600">{bill.customer_phone}</p>
+            <p className="text-sm text-sand-600">
+              <PhoneNumber value={bill.customer_phone} />
+            </p>
           </div>
           <div className="rounded-xl bg-sand-50 p-4">
             <p className="text-[11px] font-bold uppercase tracking-wider text-sand-500">Service</p>

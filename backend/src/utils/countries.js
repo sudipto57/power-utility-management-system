@@ -209,7 +209,7 @@ const COUNTRIES = [
 
 // Stricter checks for countries with a clear format (the digits after the calling code)
 const PATTERNS = {
-  BD: { re: /^1[3-9][0-9]{8}$/, example: '1712345678', hint: 'a Bangladeshi mobile number: +880 1XXXXXXXXX (013 to 019)' },
+  BD: { re: /^1[3-9][0-9]{8}$/, example: '1712345678', hint: 'a Bangladeshi mobile number: +880 1XXX-XXXXXX (013 to 019)' },
   IN: { re: /^[6-9][0-9]{9}$/, example: '9812345678', hint: 'an Indian mobile number starting with 6, 7, 8 or 9' },
   PK: { re: /^3[0-9]{9}$/, example: '3001234567', hint: 'a Pakistani mobile number: +92 3XXXXXXXXX' },
   NP: { re: /^9[78][0-9]{8}$|^[1-8][0-9]{6,8}$/, example: '9812345678', hint: 'a Nepali number' },

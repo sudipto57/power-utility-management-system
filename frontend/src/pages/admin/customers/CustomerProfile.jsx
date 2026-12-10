@@ -16,6 +16,7 @@ import ErrorState from '../../../components/common/ErrorState';
 import EmptyState from '../../../components/common/EmptyState';
 import { PageSkeleton } from '../../../components/common/Skeleton';
 import { formatDate, formatDateTime, formatMoney, formatNumber } from '../../../utils/format';
+import PhoneNumber from '../../../components/common/PhoneNumber';
 
 export default function CustomerProfile() {
   const { id } = useParams();
@@ -112,7 +113,7 @@ export default function CustomerProfile() {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card title="Contact details" className="animate-fade-up" style={{ animationDelay: '60ms' }}>
           <InfoRow icon="phone" label="Phone">
-            {c.phone}
+            <PhoneNumber value={c.phone} />
           </InfoRow>
           <InfoRow icon="mail" label="Email">
             {c.email}

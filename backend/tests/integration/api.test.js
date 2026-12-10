@@ -241,13 +241,13 @@ describe('API', { skip: skipReason }, () => {
       assert.equal(body.data.billing_period_start.slice(8, 10), '01');
     });
 
-    it('generates the bill as Unpaid, due on the 10th of this month', async () => {
+    it('generates the bill as Unpaid, due 10 days from today', async () => {
       const { status, body } = await api('POST', '/bills/generate', { token: admin, body: { reading_id: readingId } });
       assert.equal(status, 201, body.message);
       assert.equal(body.data.status, 'Unpaid');
-      // the 10th, or 10 days from today when the 10th has already passed
+      // 10 days from today (one day either way: the database and this test may see a different date at midnight)
       const due = body.data.due_date.slice(0, 10);
-      assert.ok(due === `${firstOfMonth.slice(0, 8)}10` || due === day(10) || due === day(9), `due ${due}`);
+      assert.ok([day(9), day(10), day(11)].includes(due), `due ${due}`);
       billId = body.data.id;
     });
 
@@ -373,6 +373,23 @@ describe('API', { skip: skipReason }, () => {
         body.data.billing_period_end,
       ]);
       assert.equal(Number(body.data.total_amount), Number(part.rows[0].total_amount));
+    });
+
+    it('refuses a bill for a month before last month (only last month can be billed)', async () => {
+      const connectionId = await addConnection(await addCustomer('Old Month Customer'));
+      // a reading on the 1st of last month: its bill would be for the month before last month
+      const firstOfLastMonth = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 10);
+      const oldReading = await addReading(connectionId, firstOfLastMonth, 1100, 1000);
+      const { status, body } = await api('POST', '/bills/preview', { token: admin, body: { reading_id: oldReading } });
+      assert.equal(status, 400);
+      assert.equal(body.code, 'NOT_LAST_MONTH');
+      assert.match(body.message, /last month only/);
+    });
+
+    it('tells the page which month can be billed (last month)', async () => {
+      const { status, body } = await api('GET', '/bills/billable', { token: admin });
+      assert.equal(status, 200, body.message);
+      assert.equal(body.meta.bill_month, new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 10));
     });
 
     it('bills both readings back to back, so no units are lost', async () => {

@@ -10,15 +10,15 @@ import FormError from '../../../components/common/FormError';
 import ErrorState from '../../../components/common/ErrorState';
 import EmptyState from '../../../components/common/EmptyState';
 import Skeleton, { PageSkeleton } from '../../../components/common/Skeleton';
-import { Field, Select } from '../../../components/common/FormField';
+import { Field, Input, Select } from '../../../components/common/FormField';
 import { formatDate, formatMoney, formatMonth, formatNumber } from '../../../utils/format';
 
 /**
- * Feature 9: pick a month and a reading -> see the calculated amounts -> save the bill.
- * A bill normally covers one full month (1st to the last day) and is due on the 10th of the next month.
+ * Feature 9: last month's calendar -> pick a reading -> see the calculated amounts -> save the bill.
+ * Bills are made for LAST MONTH only (in December 2026: November 2026, from its 1st to its last day);
+ * older months cannot be billed any more. The customer has 10 days from the day the bill is made.
  * A reading that is not a full month (new connection, late reading) is billed as a PART MONTH,
  * so its units are never lost: fixed charge for the days only, band chosen for a 30-day month.
- * A part month is due 10 days after its last day, and a bill made late 10 days from today.
  */
 export default function GenerateBill() {
   const [searchParams] = useSearchParams();
@@ -30,7 +30,9 @@ export default function GenerateBill() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [readingId, setReadingId] = useState(searchParams.get('reading') || '');
-  const [month, setMonth] = useState('');
+  // The only month that can be billed (from the server: last month, e.g. '2026-11-01') and the due date
+  const [billMonth, setBillMonth] = useState('');
+  const [dueDate, setDueDate] = useState('');
   // Result of the last preview: which reading it was for + the amounts (or an error)
   const [previewResult, setPreviewResult] = useState({ readingId: '', data: null, error: '' });
   const [saving, setSaving] = useState(false);
@@ -51,10 +53,10 @@ export default function GenerateBill() {
         if (!active) return;
         setReadings(list);
         setTotalWaiting(meta?.total ?? list.length);
-        // Start on the reading in the link (a full month opens its month), else the latest full month
-        const linked = list.find((r) => r.id === searchParams.get('reading'));
-        const firstFull = list.find((r) => r.full_month);
-        setMonth(linked ? (linked.full_month ? linked.bill_month : '') : firstFull?.bill_month || '');
+        setBillMonth(meta?.bill_month || '');
+        setDueDate(meta?.due_date || '');
+        // The reading in the link is kept only when it is for last month
+        const linked = list.find((r) => r.id === searchParams.get('reading') && r.bill_month === meta?.bill_month);
         if (!linked) setReadingId('');
       })
       .catch((err) => active && setLoadError(err.message))
@@ -81,16 +83,6 @@ export default function GenerateBill() {
     setReadingId(id);
   };
 
-  const chooseMonth = (value) => {
-    setMonth(value);
-    chooseReading('');
-  };
-
-  // A part-month reading is chosen from its own list, so the month list is cleared
-  const choosePartMonthReading = (id) => {
-    setMonth('');
-    chooseReading(id);
-  };
 
   const handleGenerate = async () => {
     setSaving(true);
@@ -111,14 +103,14 @@ export default function GenerateBill() {
   if (loading) return <PageSkeleton />;
   if (loadError) return <ErrorState message={loadError} />;
 
-  // Full months (1st to the last day) are chosen by month; the others are billed as a part month
-  const fullMonth = readings.filter((r) => r.full_month);
-  const notFullMonth = readings.filter((r) => !r.full_month);
-  const months = [...new Set(fullMonth.map((r) => r.bill_month))];
-  const monthOptions = months.map((m) => ({ value: m, label: formatMonth(m) }));
-  const options = fullMonth
-    .filter((r) => r.bill_month === month)
-    .map((r) => ({
+  // Only last month can be billed: its full-month readings, and its part-month readings in their own list
+  const thisMonth = readings.filter((r) => r.bill_month === billMonth);
+  const fullMonth = thisMonth.filter((r) => r.full_month);
+  const notFullMonth = thisMonth.filter((r) => !r.full_month);
+  const otherMonths = readings.length - thisMonth.length; // older months (closed) or this month (next time)
+  const monthValue = billMonth.slice(0, 7); // '2026-11' for the calendar
+  const lastDay = billMonth ? new Date(Number(billMonth.slice(0, 4)), Number(billMonth.slice(5, 7)), 0).getDate() : 0;
+  const options = fullMonth.map((r) => ({
       value: r.id,
       label: `${r.meter_number} · ${r.customer_name} · ${formatNumber(r.consumption)} kWh`,
     }));
@@ -140,7 +132,7 @@ export default function GenerateBill() {
         }
       />
 
-      {fullMonth.length === 0 && notFullMonth.length === 0 ? (
+      {readings.length === 0 ? (
         <Card>
           <EmptyState
             icon="receipt"
@@ -157,23 +149,27 @@ export default function GenerateBill() {
         <div className="grid gap-6 lg:grid-cols-5">
           <Card className="animate-fade-up lg:col-span-2" title="1. Choose a reading" style={{ animationDelay: '60ms' }}>
             <div className="space-y-5">
-              <Field label="Billing month" required hint="From the 1st to the last day of the month">
-                <Select
-                  value={month}
-                  onChange={(e) => chooseMonth(e.target.value)}
-                  options={monthOptions}
-                  placeholder={months.length ? 'Choose...' : 'No full month to bill'}
-                />
+              {/* The calendar opens on last month, and only last month can be picked */}
+              <Field
+                label="Billing month"
+                required
+                hint={`Last month only: 01 – ${String(lastDay).padStart(2, '0')} ${formatMonth(billMonth)}. Older months cannot be billed.`}
+              >
+                <Input type="month" value={monthValue} min={monthValue} max={monthValue} onChange={() => {}} required />
               </Field>
               <Field label="Reading waiting for a bill" required>
                 <Select
                   value={partMonth ? '' : readingId}
                   onChange={(e) => chooseReading(e.target.value)}
                   options={options}
-                  placeholder="Choose..."
-                  disabled={!month}
+                  placeholder={options.length ? 'Choose...' : `No full-month reading for ${formatMonth(billMonth)}`}
+                  disabled={options.length === 0}
                 />
               </Field>
+              <p className="flex items-center gap-1.5 rounded-xl bg-sand-50 p-3 text-xs text-sand-600">
+                <Icon name="calendar" className="h-4 w-4 shrink-0" />
+                Pay within 10 days: a bill made today is due {formatDate(dueDate)}.
+              </p>
               {notFullMonth.length > 0 && (
                 <div className="space-y-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-900 ring-1 ring-amber-200">
                   <div>
@@ -189,12 +185,19 @@ export default function GenerateBill() {
                   <Field label="Part-month reading">
                     <Select
                       value={partMonth ? readingId : ''}
-                      onChange={(e) => choosePartMonthReading(e.target.value)}
+                      onChange={(e) => chooseReading(e.target.value)}
                       options={partMonthOptions}
                       placeholder="Choose..."
                     />
                   </Field>
                 </div>
+              )}
+              {otherMonths > 0 && (
+                <p className="text-xs text-sand-500">
+                  {formatNumber(otherMonths)} other reading{otherMonths === 1 ? ' is' : 's are'} not for{' '}
+                  {formatMonth(billMonth)}: older months cannot be billed, and this month's readings are billed next
+                  month.
+                </p>
               )}
               {totalWaiting > readings.length && (
                 <p className="text-xs text-sand-500">
@@ -265,7 +268,7 @@ export default function GenerateBill() {
                 )}
                 <p className="mt-4 flex items-center gap-1.5 text-xs text-sand-600">
                   <Icon name="calendar" className="h-4 w-4" />
-                  Due {formatDate(preview.due_date)}: a bill paid after this day gets a penalty.
+                  Due {formatDate(preview.due_date)} (10 days from today): a bill paid after this day gets a penalty.
                 </p>
                 <div className="mt-4 flex items-center justify-between rounded-2xl bg-sand-950 px-5 py-4 text-white">
                   <span className="flex items-center gap-2 font-semibold">

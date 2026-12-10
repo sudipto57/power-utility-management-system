@@ -8,14 +8,21 @@ What changed in Sparkility, newest first. Dates are 2026. The format follows
 ### Fixed
 - **The day changes at midnight in Bangladesh, not at 6 AM.** The live servers run on UTC, so from midnight to 6 AM
   the website still used the day before: on the 1st of a month *Generate bill* refused last month's readings, and due
-  dates, late bills and payment dates were one day early. Every database connection now uses `Asia/Dhaka`
-  (`backend/src/config/db.js`), and new bill, payment, request and support numbers get the year in Bangladesh.
-  No SQL file to run.
+  dates, late bills and payment dates were one day early. Every database transaction now uses `Asia/Dhaka`
+  (`backend/src/config/db.js`), also behind Supabase's transaction pooler (port 6543), and new bill, payment,
+  request and support numbers get the year in Bangladesh. No SQL file to run.
+- **The Penalty page no longer calls an email *Failed* when it is not needed any more.** A bill that was paid, or whose
+  penalty was waived, before the email went out now shows *Not needed*. It said to contact the customer.
+- A database connection that breaks in the middle of a query no longer stops the API.
 - Comments, docs and the Postman collection that still described the old due date (the 10th of the next month).
 
 ### Added
 - Tests for phone numbers (showing, typing, searching), for the exact due date of full and part-month bills, for
-  refusing to save a bill for a month other than last month, and for the date in Bangladesh on a UTC server.
+  refusing to save a bill for a month other than last month, for the date in Bangladesh on a UTC server and on a
+  connection with another time zone, for *Not needed*, and for a connection that breaks.
+
+### Changed
+- The old and new value of a profile change request are shown by one component, `RequestValue.jsx` (it was written twice).
 
 ## 10 Dec (afternoon)
 

@@ -634,6 +634,31 @@ describe('API', { skip: skipReason }, () => {
       assert.ok(saved.done_at);
       assert.equal(saved.emailed, false);
       assert.equal(await shownNotice(billId), 'Failed');
+
+      // Once the bill is paid there is no reason left to contact the customer
+      const paid = await api('POST', `/bills/${billId}/mark-paid`, { token: admin, body: { method: 'Cash' } });
+      assert.equal(paid.status, 200, paid.body?.message);
+      assert.equal(await shownNotice(billId), 'Not needed');
+    });
+
+    it('does not call an email failed when the bill was paid or the penalty waived before the next try', async () => {
+      const paidBill = await lateBill();
+      const waivedBill = await lateBill();
+      await withFakeBrevo(503, check);
+      assert.equal(await shownNotice(paidBill), 'Trying again');
+      const paid = await api('POST', `/bills/${paidBill}/mark-paid`, { token: admin, body: { method: 'Cash' } });
+      assert.equal(paid.status, 200, paid.body?.message);
+      const waived = await api('POST', `/bills/${waivedBill}/waive-late-fee`, { token: admin, body: { reason: 'First time late' } });
+      assert.equal(waived.status, 200, waived.body?.message);
+
+      await tryAgainNow(paidBill);
+      await tryAgainNow(waivedBill);
+      await withFakeBrevo(201, async (calls) => {
+        await check();
+        assert.equal(calls.length, 0, 'nobody is emailed about a bill that is settled');
+      });
+      assert.equal(await shownNotice(paidBill), 'Not needed');
+      assert.equal(await shownNotice(waivedBill), 'Not needed');
     });
 
     it('finishes at once when the customer has no real email address', async () => {

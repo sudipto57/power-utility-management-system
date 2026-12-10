@@ -1,6 +1,7 @@
 // PostgreSQL connection pool (works with Supabase and with a local PostgreSQL).
 import pg from 'pg';
 import env from './env.js';
+import { TIME_ZONE } from '../utils/constants.js';
 
 const { Pool, types } = pg;
 
@@ -20,6 +21,9 @@ const pool = new Pool({
   max: 5, // small pool: plenty for a student project and friendly to Supabase limits
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 15000,
+  // Every new connection uses the date in Bangladesh, so CURRENT_DATE (last month, due dates, late bills,
+  // payment dates) changes at midnight in Dhaka and not at 6 AM. The pool waits for this before any other query.
+  onConnect: (client) => client.query(`SET TIME ZONE '${TIME_ZONE}'`),
 });
 
 // An idle connection can be closed by the server (e.g. Supabase restarts).

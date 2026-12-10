@@ -2,7 +2,7 @@
 // Each row: [two-letter code, country, calling code, shortest number, longest number]
 // "number" = the digits AFTER the calling code, without the first 0 (+880 1712-345678 -> 1712345678).
 // The lengths follow the ITU numbering plans. Countries with a well known mobile format also get
-// a PATTERN below, so for example a Bangladesh number must be a real mobile number (+880 1XXXXXXXXX).
+// a PATTERN below, so for example a Bangladesh number must be a real mobile number (+880 1XXX-XXXXXX).
 // The website shows this list in the "Country code" box (GET /api/auth/countries).
 
 const COUNTRIES = [

@@ -110,6 +110,11 @@ describe('database rules', { skip: skipReason }, () => {
     }
   });
 
+  it('uses the date in Bangladesh, also when the database server runs on UTC', async () => {
+    const { rows } = await sql("SELECT current_setting('TimeZone') AS zone, CURRENT_DATE = (NOW() AT TIME ZONE 'Asia/Dhaka')::date AS same_day");
+    assert.deepEqual(rows[0], { zone: 'Asia/Dhaka', same_day: true });
+  });
+
   it('gives a full month the 10th as due date, and a part month 10 days after its last day', async () => {
     await inRollback(async (client) => {
       const { connectionId } = await newCustomer(client);

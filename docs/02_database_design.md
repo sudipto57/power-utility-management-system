@@ -156,7 +156,7 @@ erDiagram
 | `log_change()` *(file 11)* | AFTER trigger on 9 tables | Writes the activity log (`audit_log`) |
 | `refresh_bill_status(bill_id)` *(file 11)* | function | Status from total + late fee − waiver − payments: Paid / Overdue / Partially Paid / Unpaid. Called by the triggers on `payments` and `bill_adjustments` |
 | `apply_late_fees(percent)` *(file 15)* | function | Adds the penalty (`Penalty`, percent % of the **bill amount**) once to every Overdue bill, except a bill with an online payment made in time that the office still has to check, and a bill that became late while the rate was 0; `check_overdue_bills()` calls it with the rate from `penalty_settings` |
-| `bill_period(connection, reading date)` *(file 15)* | function | The billing period of a reading, whether it is **one full month** (1st to the last day) and the due date: 10 days after the period ends (the 10th of the next month for a full month), or 10 days from today when that day has passed |
+| `bill_period(connection, reading date)` *(file 15)* | function | The billing period of a reading, whether it is **one full month** (1st to the last day) and a `due_date` that is no longer used: new bills are due 10 days after the day they are made |
 | `customer_penalty_status` *(file 15)* | view | Per customer: months with a penalty, penalties **in a row** (counted back from the latest month), unpaid penalties and `red_zone` |
 | `bill_balance` *(file 11)* | view | Per bill: total, late fee, waived, amount due, paid, balance (used by the bill pages, dashboard and reports) |
 | `customer_statement` *(file 11)* | view | Account statement: bills, late fees, waivers and payments in date order with a **running balance** (`SUM() OVER`) |
@@ -174,7 +174,7 @@ erDiagram
 
 Example, 250 kWh residential single phase: 250 × 9.10 = **2,275.00** → +84 → 2,359.00 → +117.95 VAT → **2,476.95**. 1,030 kWh three phase: 1,030 × 17.35 = 17,870.50 → +252 → +906.13 VAT → **19,028.63**.
 
-**One bill = one full month.** The readings are taken on the 1st of each month, so a bill covers the 1st to the last day of one month (`bill_period()`); any other period is refused unless the admin bills it as a **part month** (`calculate_part_month_bill()`: fixed charge for the days only, band chosen for a 30-day month). Since 10 Dec 2026 bills are made for **last month only** (in December: November) and are due **10 days from the day the bill is made** (`backend/src/controllers/bills.controller.js`; the `due_date` that `bill_period()` still returns is no longer used for new bills).
+**One bill = one full month.** The readings are taken on the 1st of each month, so a bill covers the 1st to the last day of one month (`bill_period()`); any other period is refused unless the admin bills it as a **part month** (`calculate_part_month_bill()`: fixed charge for the days only, band chosen for a 30-day month). Since 10 Dec 2026 bills are made for **last month only** (in December: November) and are due **10 days from the day the bill is made** (`backend/src/controllers/bills.controller.js`; the `due_date` that `bill_period()` still returns is no longer used for new bills). "Today" is the date in Bangladesh: the backend sets the time zone `Asia/Dhaka` on every database connection (`backend/src/config/db.js`).
 
 ## How "Paid / Unpaid" works
 

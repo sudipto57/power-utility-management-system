@@ -1049,7 +1049,7 @@
                 "billable"
               ]
             },
-            "description": "Only a full month (the 1st to the last day) can be billed: full_month = true."
+            "description": "Last month comes first, and only last month can be billed (meta.bill_month). full_month = false: not the 1st to the last day, so an admin bills it as a part month."
           },
           "event": [
             {
@@ -1156,7 +1156,7 @@
                   "pm.environment.set(\"billNumber\", b.bill_number);",
                   "pm.test(\"New bill is Unpaid\", () => pm.expect(b.status).to.eql(\"Unpaid\"));",
                   "pm.test(\"Total is 1159.20\", () => pm.expect(b.total_amount).to.eql(1159.2));",
-                  "// due on the 10th of this month, or 10 days from today when the 10th has passed",
+                  "// due 10 days from today (the day the bill is made)",
                   "pm.test(\"Has a due date\", () => pm.expect(b.due_date).to.match(/^\\d{4}-\\d{2}-\\d{2}/));"
                 ]
               }
@@ -5943,7 +5943,7 @@
                 "signup"
               ]
             },
-            "description": "Bangladesh numbers must be mobile numbers: +880 1XXXXXXXXX (013 to 019).",
+            "description": "Bangladesh numbers must be mobile numbers: +880 1XXX-XXXXXX (013 to 019).",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"full_name\": \"Wrong Phone\",\n  \"email\": \"wrong.phone@example.com\",\n  \"phone_country\": \"BD\",\n  \"phone\": \"01269696969\",\n  \"area\": \"Mirpur\",\n  \"city\": \"Dhaka\",\n  \"customer_type\": \"Residential\",\n  \"username\": \"wrong.phone\",\n  \"password\": \"Sunrise#River9\"\n}"

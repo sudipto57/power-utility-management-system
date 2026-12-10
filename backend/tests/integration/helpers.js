@@ -9,6 +9,7 @@ process.env.SAVE_CUSTOMERS_TO_SQL_FILE = 'false'; // never write database/privat
 process.env.BREVO_API_KEY = ''; // never send real emails: codes are printed instead (we read them below)
 
 const { default: env } = await import('../../src/config/env.js');
+const { today } = await import('../../src/utils/validate.js');
 
 export const isTestDatabase = env.db.database.endsWith('_test');
 export const skipReason = isTestDatabase
@@ -51,6 +52,9 @@ export async function stopApi() {
 
 /** Runs one SQL query on the test database. */
 export const sql = (text, params) => db.query(text, params);
+
+/** A day in Bangladesh, the same day the backend uses: 0 = today, -1 = yesterday ... ('YYYY-MM-DD'). */
+export const dayFromNow = (offset) => today(new Date(Date.now() + offset * 86400000));
 
 /** Calls the API and returns { status, body }. */
 export async function api(method, path, { token, body } = {}) {

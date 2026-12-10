@@ -3,6 +3,20 @@
 What changed in Sparkility, newest first. Dates are 2026. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 10 Dec (evening)
+
+### Fixed
+- **The day changes at midnight in Bangladesh, not at 6 AM.** The live servers run on UTC, so from midnight to 6 AM
+  the website still used the day before: on the 1st of a month *Generate bill* refused last month's readings, and due
+  dates, late bills and payment dates were one day early. Every database connection now uses `Asia/Dhaka`
+  (`backend/src/config/db.js`), and new bill, payment, request and support numbers get the year in Bangladesh.
+  No SQL file to run.
+- Comments, docs and the Postman collection that still described the old due date (the 10th of the next month).
+
+### Added
+- Tests for phone numbers (showing, typing, searching), for the exact due date of full and part-month bills, for
+  refusing to save a bill for a month other than last month, and for the date in Bangladesh on a UTC server.
+
 ## 10 Dec (afternoon)
 
 ### Changed

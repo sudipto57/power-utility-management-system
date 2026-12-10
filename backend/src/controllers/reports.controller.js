@@ -46,7 +46,7 @@ export async function billReport(req, res) {
     ),
     query(
       `SELECT to_char(date_trunc('month', billing_period_start), 'Mon YYYY') AS month,
-              date_trunc('month', billing_period_start) AS month_start,
+              date_trunc('month', billing_period_start)::date AS month_start,
               COUNT(*) AS bills, SUM(total_amount) AS billed
        FROM bills GROUP BY 1, 2 ORDER BY month_start`
     ),
@@ -75,7 +75,7 @@ export async function paymentReport(req, res) {
     ),
     query(
       `SELECT to_char(date_trunc('month', payment_date), 'Mon YYYY') AS month,
-              date_trunc('month', payment_date) AS month_start,
+              date_trunc('month', payment_date)::date AS month_start,
               COUNT(*) AS payments, SUM(amount) AS collected
        FROM payments WHERE status = 'Completed' GROUP BY 1, 2 ORDER BY month_start`
     ),

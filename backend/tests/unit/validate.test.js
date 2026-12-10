@@ -15,7 +15,9 @@ import {
   passwordProblem,
   requirePhone,
   requireWholeNumber,
+  today,
 } from '../../src/utils/validate.js';
+import { generateNumber } from '../../src/utils/generateNumber.js';
 
 // Checks that fn() throws an ApiError with this status (and, if given, a message that matches)
 function throws400(fn, message) {
@@ -48,6 +50,20 @@ describe('allowed values', () => {
 
   it('lets an optional value be empty', () => {
     assert.equal(optionalOneOf('', ['A'], 'Type'), null);
+  });
+});
+
+describe('today in Bangladesh (the live server runs on UTC)', () => {
+  it('is already the new day from midnight in Dhaka, when UTC is still on the day before', () => {
+    assert.equal(today(new Date('2026-12-31T17:59:59Z')), '2026-12-31'); // 11:59 PM in Dhaka
+    assert.equal(today(new Date('2026-12-31T18:00:00Z')), '2027-01-01'); // midnight in Dhaka
+    assert.equal(today(new Date('2027-01-01T03:00:00Z')), '2027-01-01'); // 9 AM in Dhaka
+  });
+
+  it('gives new bill numbers the year in Dhaka', async (t) => {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-31T21:00:00Z') }); // 3 AM on 1 Jan 2027 in Dhaka
+    const emptyTable = { query: async () => ({ rows: [{ last_number: 0 }] }) };
+    assert.equal(await generateNumber(emptyTable, 'bill'), 'BILL-2027-001');
   });
 });
 

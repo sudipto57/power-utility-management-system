@@ -1,6 +1,7 @@
 // Creates the next human-friendly number, e.g. CUST-009, MET-0902, BILL-2026-013, SUP-2026-004.
 // It looks at the highest number already in the table and adds 1.
 // (The UNIQUE constraint in the database is the final safety net.)
+import { today } from './validate.js';
 
 const SOURCES = {
   customer: { table: 'customers', column: 'customer_number', prefix: () => 'CUST-', digits: 3 },
@@ -19,7 +20,7 @@ export async function generateNumber(db, kind) {
   const source = SOURCES[kind];
   if (!source) throw new Error(`Unknown number kind: ${kind}`);
 
-  const prefix = source.prefix(new Date().getFullYear());
+  const prefix = source.prefix(today().slice(0, 4));
   // Table/column names come from the fixed list above (never from the user), so this is safe.
   const sql = `
     SELECT COALESCE(MAX(CAST(SUBSTRING(${source.column} FROM '([0-9]+)$') AS INTEGER)), 0) AS last_number

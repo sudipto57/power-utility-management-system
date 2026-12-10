@@ -44,7 +44,7 @@ Base URL: `http://localhost:5000/api`
 - **Username:** 3 to 20 characters, only `a-z 0-9 . _`, starts and ends with a letter or number, no `..` / `__`, not a system word (`admin`, `support`, `root`, `api`, `login` ...). Saved in small letters.
 - **Email:** before the `@` letters, numbers and `. _ - +` (no dot at the start / end, no `..`, up to 64); after the `@` words of letters, numbers and `-` (no `-` at the start / end of a word) and an ending of 2+ letters (`.com`, `.co.uk`); 254 characters at most.
 - **Password:** 8 to 64 characters with a capital and a small letter, a number and a symbol (or a passphrase of 3+ words, 16+ characters); not containing the name, username, email or phone; no `password`, `qwerty`, `1234`, `abcd`, `aaaa`.
-- **Phone:** saved with the country code (`+8801712345678`); the number must have the right length for its country (`utils/countries.js`). Bangladesh: a mobile number `+880 1XXXXXXXXX` (013 to 019).
+- **Phone:** saved with the country code (`+8801712345678`); the number must have the right length for its country (`utils/countries.js`). Bangladesh: a mobile number `+880 1XXX-XXXXXX` (013 to 019).
 
 **Role Based Login:** when `role` is sent, the account must have that role, otherwise the answer is `403` ("This is an admin account. Switch to the Admin tab to log in." or "This is a customer account. Switch to the Customer tab to log in.", with `code: "WRONG_TAB"`). Sign up always creates a `customer` login + customer profile; admin accounts are never created here.
 
